@@ -840,9 +840,12 @@ public:
 
     int num_bricks;
     std::vector<shaderio::BuildJob> buildJobs;
-    buildJobs = m_scene.getBuildJobs2(m_currCamId0,m_prevCamId0);
-    //buildJobs = m_scene.getBuildJobs(m_currCamId0,m_prevCamId0);
-    //buildJobs = m_scene.getDenseBuildJobs(m_currCamId0,m_prevCamId0);
+    if(CURRENT_ABLATION == ABLATION_INCREMENTAL_UPDATES){
+      buildJobs = m_scene.getDenseBuildJobs(m_currCamId0,m_prevCamId0);
+    }else{
+      buildJobs = m_scene.getBuildJobs2(m_currCamId0,m_prevCamId0);
+      //buildJobs = m_scene.getBuildJobs(m_currCamId0,m_prevCamId0);
+    }
 
     if(buildJobs.size() > shaderio::MAX_NUM_BUILD_JOBS)
       LOGE("Not enough space in build job queue to allocale %zu jobs\n",buildJobs.size());

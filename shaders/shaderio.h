@@ -50,19 +50,23 @@ CHECK_24_BIT_LIMIT(MAX_SCENE_OBJECTS)
 const static int NUM_BRICKS_IN_ATLAS = BRICK_PER_ATLAS_AXIS*BRICK_PER_ATLAS_AXIS;
 
 // Global grid parameters
-#define NUM_BRICKS_PER_AXIS 64  // How many bricks per axis per level in clip map
-#define BRICK_SIZE          8   // How many values per axis does a brick store
-CHECK_GRID_ALIGNMENT(NUM_BRICKS_PER_AXIS) // Power of two needed for faster calculations
 
+// NUM_BRICKS_PER_AXIS: How many bricks per axis per level in clip map
+// BRICK_SIZE: How many values per axis does a brick store
 // CLIPMAP_LEVELS: How many levels are in the clip map | WARNING: If updated then all sizes MUST BE UPDATED TO
 // L0_AXIS_WORLD_SIZE: Axis size of the first clip map level
 #if CURRENT_ABLATION == ABLATION_LOD
+  #define NUM_BRICKS_PER_AXIS 128
+  #define BRICK_SIZE          8
   #define CLIPMAP_LEVELS      1
-  #define L0_AXIS_WORLD_SIZE  256.0
+  #define L0_AXIS_WORLD_SIZE  30.0
 #else
+  #define NUM_BRICKS_PER_AXIS 64
+  #define BRICK_SIZE          8
   #define CLIPMAP_LEVELS      8
   #define L0_AXIS_WORLD_SIZE  2.0
 #endif
+CHECK_GRID_ALIGNMENT(NUM_BRICKS_PER_AXIS) // Power of two needed for faster calculations
 
 // Material atlas
 #define MAT_PER_BRICK_AXIS  0   // How many materials are stored per brick axis. Needs to be >= 2 to work, if not it deactivates
