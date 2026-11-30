@@ -1333,7 +1333,7 @@ Scene::Scene() {
   mat.albedo = glm::vec3(0.22, 0.533, 1);
   int blue = addMaterial(mat);
 
-  const int NUM_OF_PARTICLES = 2048*2*2*2;
+  const int NUM_OF_PARTICLES = 0;
   for(int i = 0; i<NUM_OF_PARTICLES; i++){
     Node *particle = createNode(shaderio::PrimType::Box);
     particle->gp.scale = 0.2;

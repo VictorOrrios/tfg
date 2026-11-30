@@ -103,6 +103,7 @@ void rgenMain(){
       }
 
       shadow = 1.0 - occlussion/pushConst.lp.shadowSamples;
+      if(pushConst.lp.shadowSamples==0) shadow = 1.0;
     }
     shadowImage[int2(launchID/pushConst.lp.shadowTexelSize)] = shadow;
   }

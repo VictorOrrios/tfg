@@ -4,8 +4,6 @@
 #include "utils/sdf.slang"         // SDF functions, operations and primitives
 #include "utils/descriptors.slang" // External memory definitions
 
-static constexpr bool USE_NEAR_OBJECT_LIST = NEAR_OBJECT_LIST_SIZE > 0;
-
 // groupshared int4 g_brickIdLevel;
 // groupshared int  g_clipPointer;
 
@@ -75,7 +73,7 @@ void computeMain(uint3 groupId: SV_GroupID,
 
     float sdfValue;
     if (map_using_nol) {
-      sdfValue = mapNOL(p, nolIndex);
+      sdfValue = mapNOL(p, nolIndex, level);
     } else {
       printf("Using map in brick job: %u\n", nearObjectListAtlas[nolIndex]);
       sdfValue = map(p, level);

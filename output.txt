@@ -1,65 +1,10 @@
-boxes 16 1.42233
-boxes 32 0.767371
-boxes 64 1.08397
-boxes 128 1.0565
-boxes 256 1.26731
-boxes 512 1.79994
-boxes 1024 2.87363
-boxes 2048 3.85178
-boxes 4096 6.20221
-boxes 8192 10.2985
-boxes 16384 19.6915
-boxes 32768 29.9812
-boxes 65536 58.3514
-cylinders 16 2.04635
-cylinders 32 0.774193
-cylinders 64 1.04486
-cylinders 128 1.03698
-cylinders 256 1.23043
-cylinders 512 1.59454
-cylinders 1024 2.59369
-cylinders 2048 3.76041
-cylinders 4096 6.40225
-cylinders 8192 9.18087
-cylinders 16384 15.4104
-cylinders 32768 28.4962
-cylinders 65536 54.2707
-mixed 16 2.28648
-mixed 32 0.847953
-mixed 64 0.930268
-mixed 128 1.01463
-mixed 256 1.19877
-mixed 512 1.47999
-mixed 1024 2.62833
-mixed 2048 3.65421
-mixed 4096 6.2361
-mixed 8192 8.6053
-mixed 16384 15.5622
-mixed 32768 27.989
-mixed 65536 55.4493
-spheres 16 2.00653
-spheres 32 0.701278
-spheres 64 1.15517
-spheres 128 0.997898
-spheres 256 1.19062
-spheres 512 1.81653
-spheres 1024 2.48647
-spheres 2048 3.93006
-spheres 4096 5.92324
-spheres 8192 8.93751
-spheres 16384 14.4785
-spheres 32768 26.549
-spheres 65536 52.2514
-spheres_blobby 16 2.28604
-spheres_blobby 32 0.7564
-spheres_blobby 64 1.0055
-spheres_blobby 128 1.12043
-spheres_blobby 256 1.23307
-spheres_blobby 512 1.63749
-spheres_blobby 1024 2.61944
-spheres_blobby 2048 5.19676
-spheres_blobby 4096 6.11561
-spheres_blobby 8192 8.72666
-spheres_blobby 16384 14.4411
-spheres_blobby 32768 27.7361
-spheres_blobby 65536 53.4744
+Phase,boxes,NumObjects,16,Frame,453.332,Buffer updates,7.48156,Simulation,0.738437,Generation,283.341,Update Object instances,13.1137,Object AS update,89.7719,Build jobs,15.2394,Brick jobs,29.0116,Brick AS update,132.249,Tracing,78.4075,Lighting,68.6894,AO,12.0488,Bilateral blur,18.6019,Shading,38.2538,Post process,14.6741
+Phase,boxes,NumObjects,32,Frame,434.26,Buffer updates,6.93656,Simulation,0.72625,Generation,263.803,Update Object instances,12.4694,Object AS update,83.9966,Build jobs,14.4719,Brick jobs,27.8409,Brick AS update,121.054,Tracing,90.4669,Lighting,59.2588,AO,11.0563,Bilateral blur,16.0531,Shading,32.3344,Post process,13.0694
+Phase,boxes,NumObjects,64,Frame,557.611,Buffer updates,5.69656,Simulation,0.4475,Generation,331.965,Update Object instances,15.7722,Object AS update,108.401,Build jobs,16.4981,Brick jobs,33.7841,Brick AS update,155.341,Tracing,108.584,Lighting,95.7366,AO,36.9388,Bilateral blur,19.9566,Shading,39.0541,Post process,15.1809
+Phase,boxes,NumObjects,128,Frame,656.313,Buffer updates,5.87656,Simulation,0.573437,Generation,341.735,Update Object instances,13.3278,Object AS update,102.803,Build jobs,26.7372,Brick jobs,46.2294,Brick AS update,153.432,Tracing,208.657,Lighting,85.7809,AO,32.0219,Bilateral blur,18.1419,Shading,35.8409,Post process,13.6903
+Phase,boxes,NumObjects,256,Frame,811.233,Buffer updates,5.51312,Simulation,0.330312,Generation,411.385,Update Object instances,15.2331,Object AS update,116.513,Build jobs,31.7937,Brick jobs,65.7703,Brick AS update,183.907,Tracing,297.722,Lighting,82.4419,AO,30.4916,Bilateral blur,17.26,Shading,34.8953,Post process,13.84
+Phase,boxes,NumObjects,512,Frame,965.168,Buffer updates,3.845,Simulation,0.320625,Generation,493.727,Update Object instances,13.2703,Object AS update,125.237,Build jobs,58.5925,Brick jobs,102.672,Brick AS update,195.231,Tracing,370.85,Lighting,82.9178,AO,31.5038,Bilateral blur,16.9716,Shading,34.6309,Post process,13.5081
+Phase,boxes,NumObjects,1024,Frame,1147.9,Buffer updates,5.42062,Simulation,0.5525,Generation,648.862,Update Object instances,13.7144,Object AS update,142.962,Build jobs,103.626,Brick jobs,182.486,Brick AS update,207.909,Tracing,391.772,Lighting,87.3734,AO,33.6472,Bilateral blur,18.4625,Shading,36.0016,Post process,13.9169
+Phase,boxes,NumObjects,2048,Frame,1860.7,Buffer updates,8.39406,Simulation,0.315625,Generation,1339.87,Update Object instances,14.1309,Object AS update,152.281,Build jobs,634.962,Brick jobs,338.99,Brick AS update,200.182,Tracing,397.687,Lighting,99.3575,AO,40.97,Bilateral blur,19.2466,Shading,40.3216,Post process,15.07
+Phase,boxes,NumObjects,4096,Frame,2782.39,Buffer updates,7.54781,Simulation,0.309375,Generation,2212.95,Update Object instances,14.9753,Object AS update,175.036,Build jobs,1184.15,Brick jobs,627.02,Brick AS update,212.356,Tracing,455.149,Lighting,92.1891,AO,38.9925,Bilateral blur,16.9669,Shading,36.4128,Post process,14.2409
+Phase,boxes,NumObjects,8192,Frame,4028.77,Buffer updates,13.7194,Simulation,0.32625,Generation,3313.37,Update Object instances,17.1359,Object AS update,195.229,Build jobs,1596.45,Brick jobs,1296.49,Brick AS update,208.664,Tracing,573.225,Lighting,111.869,AO,51.8856,Bilateral blur,20.1119,Shading,40.065,Post process,16.2625

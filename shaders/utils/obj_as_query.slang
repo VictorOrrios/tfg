@@ -63,9 +63,10 @@ void radixSort(inout uint list[]) {
 }
 
 uint32_t[NEAR_OBJECT_LIST_SIZE] objASQuery(float3 point, int level) {
-  const float nearRange = MAX_BRICK_VALUES[level];
-
   uint32_t[NEAR_OBJECT_LIST_SIZE] out;
+  if(!USE_NEAR_OBJECT_LIST) return out;
+
+  const float nearRange = MAX_BRICK_VALUES[level];
 
   RayQuery<RAY_FLAG_NONE> query;
 
@@ -87,10 +88,14 @@ uint32_t[NEAR_OBJECT_LIST_SIZE] objASQuery(float3 point, int level) {
 
   out[0] = i - 1;
 
-  if ((i-1) > INSERTION_SORT_THRESHOLD) {
-    radixSort(out);
-  } else {
-    insertionSort(out, i-1);
+  if(i < NEAR_OBJECT_LIST_SIZE-1){
+    if ((i-1) > INSERTION_SORT_THRESHOLD) {
+      radixSort(out);
+    } else {
+      insertionSort(out, i-1);
+    }
+  }else{
+    printf("NOL FULL\n");
   }
 
   return out;

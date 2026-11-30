@@ -223,7 +223,8 @@ public:
     // Init profiler with a single queue
     m_graphicsTimeline = m_info.profilerManager->createTimeline({"Graphics"});
     m_profilerGpuTimer.init(m_graphicsTimeline, app->getDevice(), app->getPhysicalDevice(), app->getQueue(0).familyIndex, true);
-    }
+    m_scene.linkProfiler(m_info.profilerManager);
+  }
 
   void destroyPipeline(Pipeline* p){
     VkDevice device = m_app->getDevice();
@@ -629,8 +630,7 @@ public:
       glm::vec3 eye = m_cameraManip->getEye();
       glm::vec3 center = m_cameraManip->getCenter();
       //m_scene.simulate(deltaT);
-      m_scene.dynamicTestUpdateBox(m_pushConst.time);
-      //m_scene.animateParticles(m_pushConst.time+10.0f);
+      m_scene.doTest(m_pushConst.time);
       m_scene.userAction(eye, glm::normalize(center-eye), m_pushConst.pyp.dts);
     }
 
@@ -934,8 +934,10 @@ public:
                                            | VK_ACCESS_2_SHADER_READ_BIT});
     }
     */
-    updateObjInstances(cmd);
-    updateObjTLAS(cmd, true);
+    if(NEAR_OBJECT_LIST_SIZE>0){
+      updateObjInstances(cmd);
+      updateObjTLAS(cmd, true);
+    }
 
     executeBuildJobs(cmd);
     executeBrickJobs(cmd);
@@ -1694,8 +1696,10 @@ public:
     createBrickInstanceB();
     createBrickTLAS();
 
-    createObjInstanceB();
-    createObjTLAS();
+    if(NEAR_OBJECT_LIST_SIZE>0){
+      createObjInstanceB();
+      createObjTLAS();
+    }
   }
 
   void updateSceneObjects(VkCommandBuffer cmd){
@@ -2610,12 +2614,26 @@ int main(int argc, char** argv)
   app.setVsync(false);
 
   // Initial camera params
-  // Set camera to start at position (0,0,0) looking along -Z axis with Y up
   nvutils::CameraManipulator::Camera camera;
-  camera.eye = glm::vec3(0.1f, 0.1f, 30.0f);  // Camera position
-  camera.ctr = glm::vec3(0.0f, 0.0f, 0.0f); // Look at point (forward)
-  camera.up  = glm::vec3(0.0f, 1.0f, 0.0f);  // Up vector
-  camera.fov = 60.0f;                         // Field of view in degrees
+  camera.up  = glm::vec3(0.0f, 1.0f, 0.0f);
+  camera.fov = 60.0f;
+
+  switch (CURRENT_TEST) {
+    case TEST_NONE:{
+      // Nothing
+      break;
+    }
+    case TEST_CHESS:{
+      camera.eye = glm::vec3(0.1f, 9.0f, 22.0f);
+      camera.ctr = glm::vec3(0.0f, 0.0f, 0.0f);
+      break;
+    }
+    case TEST_BOX:{
+      camera.eye = glm::vec3(0.1f, 0.1f, 30.0f);
+      camera.ctr = glm::vec3(0.0f, 0.0f, 0.0f);
+      break;
+    }
+  }
 
   // Set this as the home camera
   nvgui::SetHomeCamera(camera);

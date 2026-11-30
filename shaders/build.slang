@@ -4,8 +4,6 @@
 #include "utils/sdf.slang"          // SDF functions, operations and primitives
 #include "utils/descriptors.slang"  // External memory definitions
 
-static constexpr bool USE_NEAR_OBJECT_LIST = NEAR_OBJECT_LIST_SIZE > 0;
-
 int allocPointer() {
   int index;
   InterlockedAdd(counters[int(Counters::allocCounter)], 1, index);
@@ -149,7 +147,7 @@ float buildJobMapRayQ(float3 point, int level,
 
   nearObjectList = objASQuery(point,level);
 
-  if(nearObjectList[0] >= NEAR_OBJECT_LIST_SIZE){
+  if(nearObjectList[0] >= NEAR_OBJECT_LIST_SIZE-1){
     printf("objASQuery failed: %i, %i, %i, %i\n",nearObjectList[0],nearObjectList[1],nearObjectList[2],nearObjectList[3]);
     return map(point, level);
   }

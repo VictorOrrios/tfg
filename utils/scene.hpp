@@ -118,6 +118,7 @@ public:
   };
 
   Scene();
+  void linkProfiler(nvutils::ProfilerManager* p){ m_profiler=p; }
 
   void draw();
   void drawGuizmo(ImVec2 viewportPos, ImVec2 viewportSize, glm::mat4 cameraView, glm::mat4 cameraProjection);
@@ -125,11 +126,13 @@ public:
   void simulate(float dts, int substeps);
   void processDynamicObjects(std::vector<shaderio::DynamicObject> data);
 
+  void doTest(float time);
   void dynamicTestUpdateChess(float time);
   void dynamicTestUpdateBox(float time);
   void setSceneObjects(int preset, int numOfParticles);
   void animateParticlesChess(float time, int numObjects);
   void animateParticlesBox(float time);
+  void recordSnapshot(std::ofstream& output, std::string phase, int numObjects);
 
   void userAction(glm::vec3 pos, glm::vec3 dir, float dts);
   void drawUserActionMenu();
@@ -207,6 +210,7 @@ private:
   int m_userActionPrimitive = int(shaderio::PrimType::Box);
   float m_lastUserAction = -1.0;
   bool m_ignoreNextDynamicUpdate = false;
+  nvutils::ProfilerManager* m_profiler;
 
   glm::vec3 m_gravity = glm::vec3(0.0f,-9.8f,0.0f);
 };

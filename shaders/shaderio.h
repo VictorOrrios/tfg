@@ -19,6 +19,23 @@
 
 NAMESPACE_SHADERIO_BEGIN()
 
+// Test scene
+#define TEST_NONE 0
+#define TEST_CHESS 1
+#define TEST_BOX 2
+
+#define CURRENT_TEST TEST_CHESS
+
+// Ablation settings
+#define ABLATION_NONE 0                 // Optimal behaviour
+#define ABLATION_NOL 1                  // Turns off near object list
+#define ABLATION_MATERIALS 2            // Turns off material using the NOL
+#define ABLATION_TRACING 3              // Switches from hardware tracing to compute tracing
+#define ABLATION_LOD 4                  // Only 1 clipmap level
+#define ABLATION_INCREMENTAL_UPDATES 5  // Turns every update into a complete dense update
+
+#define CURRENT_ABLATION ABLATION_NONE
+
 // Dispatch group counts
 #define WORKGROUP_SIZE_1D 64
 #define WORKGROUP_SIZE_2D 16
@@ -34,16 +51,39 @@ const static int NUM_BRICKS_IN_ATLAS = BRICK_PER_ATLAS_AXIS*BRICK_PER_ATLAS_AXIS
 
 // Global grid parameters
 #define NUM_BRICKS_PER_AXIS 64  // How many bricks per axis per level in clip map
-#define L0_AXIS_WORLD_SIZE  2.0 // Axis size of the first clip map level
-#define CLIPMAP_LEVELS      8   // How many levels are in the clip map | WARNING: If updated then all sizes MUST BE UPDATED TO
 #define BRICK_SIZE          8   // How many values per axis does a brick store
 CHECK_GRID_ALIGNMENT(NUM_BRICKS_PER_AXIS) // Power of two needed for faster calculations
+
+// CLIPMAP_LEVELS: How many levels are in the clip map | WARNING: If updated then all sizes MUST BE UPDATED TO
+// L0_AXIS_WORLD_SIZE: Axis size of the first clip map level
+#if CURRENT_ABLATION == ABLATION_LOD
+  #define CLIPMAP_LEVELS      1
+  #define L0_AXIS_WORLD_SIZE  256.0
+#else
+  #define CLIPMAP_LEVELS      8
+  #define L0_AXIS_WORLD_SIZE  2.0
+#endif
 
 // Material atlas
 #define MAT_PER_BRICK_AXIS  0   // How many materials are stored per brick axis. Needs to be >= 2 to work, if not it deactivates
 
 // Near objects list atlas
-#define NEAR_OBJECT_LIST_SIZE 512*8 // How big is the near object list that the brick jobs use. Needs to be >= 1 to work, if not it deactivates
+// How big is the near object list that the brick jobs use. Needs to be >= 1 to work, if not it deactivates
+#if CURRENT_ABLATION == ABLATION_NOL
+  #define NEAR_OBJECT_LIST_SIZE 0
+#elif CURRENT_TEST == TEST_CHESS
+    #define NEAR_OBJECT_LIST_SIZE (512*2)
+#elif CURRENT_TEST == TEST_BOX
+    #define NEAR_OBJECT_LIST_SIZE (512*8)
+#else
+    #define NEAR_OBJECT_LIST_SIZE 512
+#endif
+
+#if NEAR_OBJECT_LIST_SIZE >1
+  #define USE_NEAR_OBJECT_LIST true
+#else
+  #define USE_NEAR_OBJECT_LIST false
+#endif
 
 // Extent calculations
 const static int NUM_VOXELS_PER_AXIS = NUM_BRICKS_PER_AXIS*(BRICK_SIZE-1);
@@ -58,6 +98,35 @@ const static int NUM_VALUES_PER_AXIS = NUM_BRICKS_PER_AXIS*BRICK_SIZE;
 #define BRICK_R(level) (float(sqrt(3.0)/2.0 * S_BRICK(level)))
 #define MAX_BRICK_V(level) (BRICK_R(level) + MAX_VOXEL_V(level))
 #define MAX_BRICK_I_V(level) (BRICK_R(level) + float(S_VOXEL(level))/10.0f)
+
+#if CURRENT_ABLATION == ABLATION_LOD
+  const static float AXIS_SIZES[CLIPMAP_LEVELS] = {
+    S_AXIS(0)};
+  const static float BRICK_SIZES[CLIPMAP_LEVELS] = {
+    S_BRICK(0)};
+  const static float VOXEL_SIZES[CLIPMAP_LEVELS] = {
+    S_VOXEL(0)};
+  const static float MAX_VOXEL_VALUES[CLIPMAP_LEVELS] = {
+    MAX_VOXEL_V(0)};
+  const static float MAX_BRICK_VALUES[CLIPMAP_LEVELS] = {
+    MAX_BRICK_V(0)};
+  const static float MAX_BRICK_INSTANCE_VALUES[CLIPMAP_LEVELS] = {
+    MAX_BRICK_I_V(0)};
+#else
+  const static float AXIS_SIZES[CLIPMAP_LEVELS] = {
+    S_AXIS(0),S_AXIS(1),S_AXIS(2),S_AXIS(3),S_AXIS(4),S_AXIS(5),S_AXIS(6),S_AXIS(7)};
+  const static float BRICK_SIZES[CLIPMAP_LEVELS] = {
+    S_BRICK(0),S_BRICK(1),S_BRICK(2),S_BRICK(3),S_BRICK(4),S_BRICK(5),S_BRICK(6),S_BRICK(7)};
+  const static float VOXEL_SIZES[CLIPMAP_LEVELS] = {
+    S_VOXEL(0),S_VOXEL(1),S_VOXEL(2),S_VOXEL(3),S_VOXEL(4),S_VOXEL(5),S_VOXEL(6),S_VOXEL(7)};
+  const static float MAX_VOXEL_VALUES[CLIPMAP_LEVELS] = {
+    MAX_VOXEL_V(0),MAX_VOXEL_V(1),MAX_VOXEL_V(2),MAX_VOXEL_V(3),MAX_VOXEL_V(4),MAX_VOXEL_V(5),MAX_VOXEL_V(6),MAX_VOXEL_V(7)};
+  const static float MAX_BRICK_VALUES[CLIPMAP_LEVELS] = {
+    MAX_BRICK_V(0),MAX_BRICK_V(1),MAX_BRICK_V(2),MAX_BRICK_V(3),MAX_BRICK_V(4),MAX_BRICK_V(5),MAX_BRICK_V(6),MAX_BRICK_V(7)};
+  const static float MAX_BRICK_INSTANCE_VALUES[CLIPMAP_LEVELS] = {
+    MAX_BRICK_I_V(0),MAX_BRICK_I_V(1),MAX_BRICK_I_V(2),MAX_BRICK_I_V(3),MAX_BRICK_I_V(4),MAX_BRICK_I_V(5),MAX_BRICK_I_V(6),MAX_BRICK_I_V(7)};
+#endif
+
 /*
 const static float AXIS_SIZES[CLIPMAP_LEVELS] = {
   S_AXIS(0),S_AXIS(1),S_AXIS(2),S_AXIS(3),S_AXIS(4),S_AXIS(5),S_AXIS(6),S_AXIS(7),S_AXIS(8),S_AXIS(9)};
@@ -70,18 +139,6 @@ const static float MAX_VOXEL_VALUES[CLIPMAP_LEVELS] = {
 const static float MAX_BRICK_VALUES[CLIPMAP_LEVELS] = {
   MAX_BRICK_V(0),MAX_BRICK_V(1),MAX_BRICK_V(2),MAX_BRICK_V(3),MAX_BRICK_V(4),MAX_BRICK_V(5),MAX_BRICK_V(6),MAX_BRICK_V(7),MAX_BRICK_V(8),MAX_BRICK_V(9)};
  */
-const static float AXIS_SIZES[CLIPMAP_LEVELS] = {
-  S_AXIS(0),S_AXIS(1),S_AXIS(2),S_AXIS(3),S_AXIS(4),S_AXIS(5),S_AXIS(6),S_AXIS(7)};
-const static float BRICK_SIZES[CLIPMAP_LEVELS] = {
-  S_BRICK(0),S_BRICK(1),S_BRICK(2),S_BRICK(3),S_BRICK(4),S_BRICK(5),S_BRICK(6),S_BRICK(7)};
-const static float VOXEL_SIZES[CLIPMAP_LEVELS] = {
-  S_VOXEL(0),S_VOXEL(1),S_VOXEL(2),S_VOXEL(3),S_VOXEL(4),S_VOXEL(5),S_VOXEL(6),S_VOXEL(7)};
-const static float MAX_VOXEL_VALUES[CLIPMAP_LEVELS] = {
-  MAX_VOXEL_V(0),MAX_VOXEL_V(1),MAX_VOXEL_V(2),MAX_VOXEL_V(3),MAX_VOXEL_V(4),MAX_VOXEL_V(5),MAX_VOXEL_V(6),MAX_VOXEL_V(7)};
-const static float MAX_BRICK_VALUES[CLIPMAP_LEVELS] = {
-  MAX_BRICK_V(0),MAX_BRICK_V(1),MAX_BRICK_V(2),MAX_BRICK_V(3),MAX_BRICK_V(4),MAX_BRICK_V(5),MAX_BRICK_V(6),MAX_BRICK_V(7)};
-const static float MAX_BRICK_INSTANCE_VALUES[CLIPMAP_LEVELS] = {
-  MAX_BRICK_I_V(0),MAX_BRICK_I_V(1),MAX_BRICK_I_V(2),MAX_BRICK_I_V(3),MAX_BRICK_I_V(4),MAX_BRICK_I_V(5),MAX_BRICK_I_V(6),MAX_BRICK_I_V(7)};
 /*
  const static float AXIS_SIZES[CLIPMAP_LEVELS] = {
   S_AXIS(0),S_AXIS(1)};
@@ -96,18 +153,7 @@ const static float MAX_BRICK_VALUES[CLIPMAP_LEVELS] = {
 const static float MAX_BRICK_INSTANCE_VALUES[CLIPMAP_LEVELS] = {
   MAX_BRICK_I_V(0),MAX_BRICK_I_V(1)};
   */
-/*
-   const static float AXIS_SIZES[CLIPMAP_LEVELS] = {
-  S_AXIS(0)};
-const static float BRICK_SIZES[CLIPMAP_LEVELS] = {
-  S_BRICK(0)};
-const static float VOXEL_SIZES[CLIPMAP_LEVELS] = {
-  S_VOXEL(0)};
-const static float MAX_VOXEL_VALUES[CLIPMAP_LEVELS] = {
-  MAX_VOXEL_V(0)};
-const static float MAX_BRICK_VALUES[CLIPMAP_LEVELS] = {
-  MAX_BRICK_V(0)};
- */
+
 /*
 const static float AXIS_SIZES[CLIPMAP_LEVELS] = {
     S_AXIS(0),  S_AXIS(1),  S_AXIS(2),  S_AXIS(3),  S_AXIS(4),
@@ -262,7 +308,11 @@ struct LightinParams{
   int    shadowSamples    = 0;
   int    shadowTexelSize  = 1;
   float  shadowSharpness  = 50.0f;
+#if CURRENT_ABLATION == ABLATION_TRACING
+  int    tracingMode      = 0;
+#else
   int    tracingMode      = 1;
+#endif
   // analyticSmoothNormal (Smooth normals WIP) returns a near constant normal on
   // NVIDIA, which flattens all shading. Off by default until that is fixed.
   int    smoothNormals    = 0;
