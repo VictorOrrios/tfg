@@ -418,7 +418,12 @@ void solveFastStaticCollisionSphereConstraint(
   float radius = dyn.scale * 0.5;
   float nearRange = 4.0*dyn.scale;
 
-  float centerV = mapStaticNOL(center,nearRange,nolIndex);
+  float centerV;
+  if(CURRENT_ABLATION==ABLATION_NOL){
+    centerV = mapStatic(center,nearRange);
+  }else{
+    centerV = mapStaticNOL(center,nearRange,nolIndex);
+  }
   if(centerV>=radius) return;
 
   float3 normal_c = evalNormalStatic(center,nearRange);
