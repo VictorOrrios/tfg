@@ -56,10 +56,17 @@ const static int NUM_BRICKS_IN_ATLAS = BRICK_PER_ATLAS_AXIS*BRICK_PER_ATLAS_AXIS
 // CLIPMAP_LEVELS: How many levels are in the clip map | WARNING: If updated then all sizes MUST BE UPDATED TO
 // L0_AXIS_WORLD_SIZE: Axis size of the first clip map level
 #if CURRENT_ABLATION == ABLATION_LOD
-  #define NUM_BRICKS_PER_AXIS 128
-  #define BRICK_SIZE          8
-  #define CLIPMAP_LEVELS      1
-  #define L0_AXIS_WORLD_SIZE  30.0
+  #if CURRENT_TEST == TEST_BOX
+    #define NUM_BRICKS_PER_AXIS 200
+    #define BRICK_SIZE          8
+    #define CLIPMAP_LEVELS      1
+    #define L0_AXIS_WORLD_SIZE  (30.0+10.0)*2.0
+  #else
+    #define NUM_BRICKS_PER_AXIS 200
+    #define BRICK_SIZE          8
+    #define CLIPMAP_LEVELS      1
+    #define L0_AXIS_WORLD_SIZE  (22.0+50.0)*2.0
+  #endif
 #else
   #define NUM_BRICKS_PER_AXIS 64
   #define BRICK_SIZE          8

@@ -884,7 +884,7 @@ public:
     const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Generation");
     const bool sceneRefresh = m_scene.m_needsRefresh || m_currCamId0 != m_prevCamId0 || m_firstFrame;
 
-    if(sceneRefresh){
+    if(sceneRefresh || CURRENT_ABLATION == ABLATION_INCREMENTAL_UPDATES){
       genJobsPass(cmd);
       m_scene.m_needsRefresh = false;
     }else{
