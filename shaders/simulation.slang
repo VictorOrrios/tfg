@@ -713,17 +713,6 @@ void constraintMain(uint3 threadIdx : SV_DispatchThreadID)
 
   const float bodyColissionCompliance = 0.0/pushConst.pyp.dts;
 
-  float3 p = dyn.position.xyz;
-  int level = getLevelOfPoint(p);
-  const float brick_size = BRICK_SIZES[level];
-  float3 pBrickNorm = p/brick_size;
-  int3 brickId = int3(floor(pBrickNorm));
-  int3 brickIndex = id2index(brickId);
-  int3 clipIndex = brickIdx2clipIdx(brickIndex, level);
-  int clipPointer = clipMap[clipIndex] & NOT_DIRTY_BIT;
-  int3 nolIndex = pointer2nearObejctListIdx(clipPointer);
-  int nolSize = nearObjectListAtlas[nolIndex];
-
   /*
   for(int i = 1; i<nolSize+1; i++){
     nolIndex.z=i;
@@ -738,18 +727,33 @@ void constraintMain(uint3 threadIdx : SV_DispatchThreadID)
       solve_SB_BodyCollissionConstrain(dyn,dynamic_objects[phyIndex],bodyColissionCompliance,true);
   } */
 
+  //uint32_t[NEAR_OBJECT_LIST_SIZE] nolList = objASQuery(dyn.position.xyz,CLIPMAP_LEVELS-1);
+  //const int size = nolList[0];
+  int phyIndex = 0;
   if(dyn.type == PrimType::Sphere){
-    for(int i = 1; i<nolSize+1; i++){
-      nolIndex.z=i;
-      int objIdx = nearObjectListAtlas[nolIndex];
-      if(objIdx == dObjIdx) continue;
-      if(!objects[objIdx].physicsActive) continue;
-
-      int phyIndex = objects[objIdx].physicsIndex;
+    /*
+    for (int i = 1; i < size; i++) {
+      int objIdx = nolList[i];
+      if(phyIndex == dObjIdx){
+        phyIndex++;
+        continue;
+      }
+      SceneObject params = objects[objIdx];
+      if(!params.physicsActive) continue;
       if(dynamic_objects[phyIndex].type == PrimType::Sphere)
         solve_SS_BodyCollissionConstrain(dyn,dynamic_objects[phyIndex],bodyColissionCompliance);
       else
         solve_SB_BodyCollissionConstrain(dyn,dynamic_objects[phyIndex],bodyColissionCompliance,true);
+      phyIndex++;
+    }
+    */
+
+    for(int i = 0; i<pushConst.numDynamicObjects; i++){
+      if(i == dObjIdx) continue;
+      if(dynamic_objects[i].type == PrimType::Sphere)
+        solve_SS_BodyCollissionConstrain(dyn,dynamic_objects[i],bodyColissionCompliance);
+      else
+        solve_SB_BodyCollissionConstrain(dyn,dynamic_objects[i],bodyColissionCompliance,true);
     }
   }else{
     for(int i = 0; i<pushConst.numDynamicObjects; i++){
@@ -762,8 +766,6 @@ void constraintMain(uint3 threadIdx : SV_DispatchThreadID)
         solve_BB_BodyCollissionConstrain(dynamic_objects[i],dyn,bodyColissionCompliance,false);
       }
     }
-
-
   }
 
   dynamic_objects[dObjIdx] = dyn;

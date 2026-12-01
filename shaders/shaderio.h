@@ -384,9 +384,7 @@ struct SceneObject{
   float morph;
   uint mat;
   bool physicsActive;
-  uint physicsIndex;
-  uint _pad1;
-  uint _pad2;
+  uint _pad;
 };
 CHECK_STRUCT_ALIGNMENT(SceneObject)
 

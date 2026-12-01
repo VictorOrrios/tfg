@@ -631,8 +631,6 @@ glm::quat vec42quat(glm::vec4 v){
 std::vector<shaderio::SceneObject> Scene::getObjects(){
   std::vector<shaderio::SceneObject> out;
 
-  uint physicsIndex = 0;
-
   for (auto &node : m_root) {
     GeneralParams& p = node.gp;
     SDFParams& sdp = node.sdp;
@@ -659,10 +657,8 @@ std::vector<shaderio::SceneObject> Scene::getObjects(){
       .morph=sdp.morph,
       .mat=uint32_t(p.mat),
       .physicsActive=node.pyp.physicsActive,
-      .physicsIndex=physicsIndex,
     });
 
-    if(node.pyp.physicsActive) physicsIndex++;
   }
 
   return out;
