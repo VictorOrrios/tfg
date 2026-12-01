@@ -78,6 +78,10 @@ void Scene::doTest(float time){
       dynamicTestUpdateBox(time);
       break;
     }
+    case TEST_PHYSICS:{
+      dynamicTestUpdatePhysics(time);
+      break;
+    }
   }
 }
 
@@ -209,6 +213,60 @@ void Scene::dynamicTestUpdateBox(float time) {
   animateParticlesBox(time+10.0);
 }
 
+void Scene::dynamicTestUpdatePhysics(float time)
+{
+    static bool setupDone = false;
+
+    if (setupDone)
+        return;
+
+    Node* plain = createNode(shaderio::PrimType::Plane);
+    plain->gp.position = glm::vec3(0.0f);
+    updateNodeData(plain);
+    addNode(plain);
+
+    Node* sphere = createNode(shaderio::PrimType::Sphere);
+    sphere->gp.scale = 3.5f;
+    sphere->sdp.combOp =
+        static_cast<int>(CombinationOp::Substraction) + 2;
+    sphere->sdp.smoothness = 0.04f;
+
+    updateNodeData(sphere);
+    addNode(sphere);
+
+    const int numOfParticles = 512*4;
+
+    std::vector<Node> particles;
+    particles.reserve(numOfParticles);
+
+    for (int i = 0; i < numOfParticles; i++)
+    {
+        Node* node = createNode(shaderio::PrimType::Sphere);
+
+        node->gp.position =
+            glm::vec3(i % 10, i / 100, (i / 10) % 10)
+            * glm::vec3(0.2f, 0.3f, 0.2f)
+            + glm::vec3(-1.0f, -0.5f, -1.0f);
+
+        node->gp.scale = 0.2f;
+        node->sdp.combOp =
+            static_cast<int>(CombinationOp::Union) + 2;
+        node->sdp.smoothness = 0.04f;
+        node->gp.mat = 4;
+
+        node->pyp.physicsActive = true;
+        node->pyp.prev_position = node->gp.position;
+
+        updateNodeData(node);
+
+        particles.push_back(*node);
+    }
+
+    m_root.insert(m_root.end(), particles.begin(), particles.end());
+
+    setupDone = true;
+}
+
 void Scene::recordSnapshot(std::ofstream& output, std::string phase, int numObjects){
   std::vector<nvutils::ProfilerTimeline::Snapshot> frameSnapshots;
   std::vector<nvutils::ProfilerTimeline::Snapshot> asyncSnapshots;
@@ -262,7 +320,7 @@ void Scene::setSceneObjects(int preset, int numOfParticles) {
       particle->sdp.combOp = (int)CombinationOp::Union + 2;
       particle->sdp.smoothness = 0.02;
     }
-    particle->gp.mat = int(randomFloat1()*4.0);
+    particle->gp.mat = int(randomFloat1()*4.0)+1;
     updateNodeData(particle);
     addNode(particle);
   }

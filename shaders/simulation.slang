@@ -3,7 +3,8 @@
 #include "utils/descriptors.slang"  // External memory definitions
 #include "utils/quat.slang"         // Quaternion support
 #include "utils/evalFuncs.slang"    // Scene evaluation functions
-/* 
+#include "utils/grid.slang"         // Grid functions
+/*
 const static int cube_p_size = 26;
 
 const static float3 cube_p[cube_p_size] = {
@@ -109,7 +110,7 @@ const static float3 sphere_p[sphere_p_size] = {
   normalize(float3( 0,-1,-1))
 };
  */
- /* 
+ /*
 const static int sphere_p_size = 6;
 const static float3 sphere_p[sphere_p_size] = {
   float3( 1, 0, 0),
@@ -213,14 +214,14 @@ float getInverseMassSphere(const DynamicObject dyn, float3 normal, float3 pos){
 void applyCorrection(inout DynamicObject dyn, float3 impulse, float3 point){
   float3 r = point - dyn.position.xyz;
   float3 torque = cross(r, impulse);
-  
+
   // Linear
   dyn.position.xyz += impulse * dyn.inv_mass;
-  
+
   float3 local_torque = rotateByQuat(dyn.inv_rotation, torque);
   float3 delta_omega = local_torque * dyn.inv_inertia.xyz;
   delta_omega = rotateByQuat(dyn.rotation, delta_omega);
-  
+
   // Angular
   float angle = length(delta_omega);
   if (angle > 1e-6f) {
@@ -235,7 +236,7 @@ void applyCorrection(inout DynamicObject dyn, float3 impulse, float3 point){
 void applyCorrection2Delta(inout DynamicObject dyn, float3 impulse, float3 point){
   // Linear
   dyn.pos_delta.xyz += impulse * dyn.inv_mass;
-  
+
   // Angular
   float3 r = point - dyn.position.xyz;
   float3 torque = cross(r, impulse);
@@ -278,7 +279,7 @@ float applyCorrection(
 
   applyCorrection(na, normal, point);
   if(hasB) applyCorrection(nb, -normal, point);
-/* 
+/*
   printf("lambda %f | alpha %f | dt_m2 %f | dts %f | normal len %f | w %f \n",
     lambda, alpha, dt_m2, pushConst.pyp.dts, length(normal),w
   );
@@ -321,24 +322,24 @@ float3 getVelocityAtPoint(DynamicObject dyn, float3 point)
 }
 
 void applyFriction(
-  inout DynamicObject dyn, 
-  float3 contactPoint, 
-  float3 normal, 
+  inout DynamicObject dyn,
+  float3 contactPoint,
+  float3 normal,
   float mu)
 {
   float3 v = dyn.vel.xyz;
-  
+
   float vn = dot(v, normal);
   float3 vt = v - normal * vn;
   float vtLen = length(vt);
-  
+
   if (vtLen > 1e-6){
     float reduction = mu * pushConst.pyp.dts;
     if (reduction > 1.0) reduction = 1.0;
-    
+
     float3 dv = -vt * reduction;
     dyn.vel.xyz += dv;
-    
+
     dyn.position.xyz += dv * pushConst.pyp.dts;
   }
 }
@@ -354,17 +355,17 @@ void applyFrictionXPBD(
   float vn = dot(v_rel, normal);
   float3 vt = v_rel - normal * vn;
   float vt_len = length(vt);
-  
+
   if (vt_len < 1e-6) return;
-  
+
   float3 t_dir = vt / vt_len;
-  
+
   float3 delta_pos_tangential = -vt * pushConst.pyp.dts * mu;
-  
+
   float invMass = dyn.inv_mass;
   if (invMass == 0.0) return;
   float3 impulse_t = delta_pos_tangential / invMass;
-  
+
   applyCorrection(dyn, dyn, false, compliance, impulse_t, contactPoint);
 }
 
@@ -384,7 +385,7 @@ void solveStaticCollisionCubeConstraint(
     if(sdV<0.0){
       float3 normal = evalNormalStatic(global_p,nearRange);
       float depth = -sdV;
-       /* 
+       /*
       for(int s = 0; s<10; s++){
         float sdIV = mapStatic(global_p+normal*depth,nearRange);
         depth -= sdIV;
@@ -401,7 +402,7 @@ void solveStaticCollisionCubeConstraint(
       applyFrictionXPBD(
         dyn, global_p, normal, FRICTION_COEFF_BOX, 0.0
       );
-      
+
     }
   }
 }
@@ -409,18 +410,19 @@ void solveStaticCollisionCubeConstraint(
 void solveFastStaticCollisionSphereConstraint(
   inout DynamicObject dyn,
   float compliance,
-  float max_corr_length
+  float max_corr_length,
+  int3 nolIndex
 )
 {
   float3 center = dyn.position.xyz;
   float radius = dyn.scale * 0.5;
   float nearRange = 4.0*dyn.scale;
 
-  float centerV = mapStatic(center,nearRange);
+  float centerV = mapStaticNOL(center,nearRange,nolIndex);
   if(centerV>=radius) return;
 
   float3 normal_c = evalNormalStatic(center,nearRange);
-  
+
   float depth = radius-centerV;
   float C = clamp(depth,0.0,max_corr_length);
   float3 corr = normal_c*C;
@@ -445,7 +447,7 @@ void solveStaticCollisionSphereConstraint(
   float3 normal_c = evalNormalStatic(center,nearRange);
 
   bool touching = false;
-  
+
   for(int i = 0; i<sphere_p_size; i++){
     float3 local_p = sphere_p[i]*dyn.scale/2.0;
     float3 global_p = local_p+center;
@@ -470,10 +472,10 @@ void solveStaticCollisionSphereConstraint(
 }
 
 void solve_SS_BodyCollissionConstrain(
-  inout DynamicObject dynA, 
+  inout DynamicObject dynA,
   DynamicObject dynB,
   float compliance){
-    
+
   float3 centerA = dynA.position.xyz;
   float3 centerB = dynB.position.xyz;
   float radiusA = dynA.scale*0.5;
@@ -504,12 +506,12 @@ void solve_SS_BodyCollissionConstrain(
 }
 
 void solve_SB_BodyCollissionConstrain(
-  inout DynamicObject dynA, 
+  inout DynamicObject dynA,
   inout DynamicObject dynB,
   float compliance,
   bool apply2A
 ){
-    
+
   float3 centerA = dynA.position.xyz;
   float radiusA = dynA.scale*0.5;
 
@@ -538,12 +540,12 @@ void solve_SB_BodyCollissionConstrain(
 }
 
 void solve_BB_BodyCollissionConstrain(
-  inout DynamicObject dynA, 
+  inout DynamicObject dynA,
   inout DynamicObject dynB,
   float compliance,
   bool apply2A
 ){
-    
+
   float3 centerA = dynA.position.xyz;
   float maxRadiusA = dynA.scale*0.877;
   float minRadiusA = dynA.scale*0.5;
@@ -611,7 +613,7 @@ void solve_BB_BodyCollissionConstrain(
 
 
 void solveDragConstraint(
-  inout DynamicObject dyn, 
+  inout DynamicObject dyn,
   float compliance)
 {
   float3 corr = dyn.prev_position.xyz - dyn.position.xyz;
@@ -622,7 +624,7 @@ void solveDragConstraint(
 }
 
 void solveDragConstraintSphere(
-  inout DynamicObject dyn, 
+  inout DynamicObject dyn,
   float compliance)
 {
   float3 corr = dyn.prev_position.xyz - dyn.position.xyz;
@@ -644,20 +646,32 @@ void integrateMain(uint3 threadIdx : SV_DispatchThreadID)
 
   const float colissionCompliance = 0.00000;
   //const float colissionCompliance = 0.00002;
-  const float dragCompliance = 0.1/pushConst.pyp.dts;  
+  const float dragCompliance = 0.1/pushConst.pyp.dts;
   const float gravity_length_dts = length(pushConst.pyp.gravity)*pushConst.pyp.dts;
+
+  float3 p = dyn.position.xyz;
+  int level = getLevelOfPoint(p);
+  const float brick_size = BRICK_SIZES[level];
+  float3 pBrickNorm = p/brick_size;
+  int3 brickId = int3(floor(pBrickNorm));
+  int3 brickIndex = id2index(brickId);
+  int3 clipIndex = brickIdx2clipIdx(brickIndex, level);
+  int clipPointer = clipMap[clipIndex] & NOT_DIRTY_BIT;
+  int3 nolIndex = pointer2nearObejctListIdx(clipPointer);
+  int nolSize = nearObjectListAtlas[nolIndex];
 
   if(dyn.type == PrimType::Sphere){
 
     dyn.position.xyz += dyn.pos_delta.xyz;
     dyn.pos_delta = float4(0.0);
-    
+
     updateVelocitiesLinear(dyn);
     integrateLinear(dyn);
 
     float max_corr_length = max(gravity_length_dts,length(dyn.pos_diff));
-    
-    solveStaticCollisionSphereConstraint(dyn,colissionCompliance,max_corr_length);
+
+    //solveStaticCollisionSphereConstraint(dyn,colissionCompliance,max_corr_length);
+    solveFastStaticCollisionSphereConstraint(dyn,colissionCompliance,max_corr_length,nolIndex);
     solveDragConstraintSphere(dyn,dragCompliance);
   }else{
 
@@ -674,7 +688,7 @@ void integrateMain(uint3 threadIdx : SV_DispatchThreadID)
 
     dyn.omega_delta = float4(0.0);
     dyn.pos_delta = float4(0.0);
-    
+
     updateVelocities(dyn);
     integrate(dyn);
 
@@ -699,13 +713,43 @@ void constraintMain(uint3 threadIdx : SV_DispatchThreadID)
 
   const float bodyColissionCompliance = 0.0/pushConst.pyp.dts;
 
+  float3 p = dyn.position.xyz;
+  int level = getLevelOfPoint(p);
+  const float brick_size = BRICK_SIZES[level];
+  float3 pBrickNorm = p/brick_size;
+  int3 brickId = int3(floor(pBrickNorm));
+  int3 brickIndex = id2index(brickId);
+  int3 clipIndex = brickIdx2clipIdx(brickIndex, level);
+  int clipPointer = clipMap[clipIndex] & NOT_DIRTY_BIT;
+  int3 nolIndex = pointer2nearObejctListIdx(clipPointer);
+  int nolSize = nearObjectListAtlas[nolIndex];
+
+  /*
+  for(int i = 1; i<nolSize+1; i++){
+    nolIndex.z=i;
+    int objIdx = nearObjectListAtlas[nolIndex];
+    if(objIdx == dObjIdx) continue;
+    if(!objects[objIdx].physicsActive) continue;
+
+    int phyIndex = objects[objIdx].physicsIndex;
+    if(dynamic_objects[phyIndex].type == PrimType::Sphere)
+      solve_SS_BodyCollissionConstrain(dyn,dynamic_objects[phyIndex],bodyColissionCompliance);
+    else
+      solve_SB_BodyCollissionConstrain(dyn,dynamic_objects[phyIndex],bodyColissionCompliance,true);
+  } */
+
   if(dyn.type == PrimType::Sphere){
-    for(int i = 0; i<pushConst.numDynamicObjects; i++){
-      if(i == dObjIdx) continue;
-      if(dynamic_objects[i].type == PrimType::Sphere)
-        solve_SS_BodyCollissionConstrain(dyn,dynamic_objects[i],bodyColissionCompliance);
+    for(int i = 1; i<nolSize+1; i++){
+      nolIndex.z=i;
+      int objIdx = nearObjectListAtlas[nolIndex];
+      if(objIdx == dObjIdx) continue;
+      if(!objects[objIdx].physicsActive) continue;
+
+      int phyIndex = objects[objIdx].physicsIndex;
+      if(dynamic_objects[phyIndex].type == PrimType::Sphere)
+        solve_SS_BodyCollissionConstrain(dyn,dynamic_objects[phyIndex],bodyColissionCompliance);
       else
-        solve_SB_BodyCollissionConstrain(dyn,dynamic_objects[i],bodyColissionCompliance,true);
+        solve_SB_BodyCollissionConstrain(dyn,dynamic_objects[phyIndex],bodyColissionCompliance,true);
     }
   }else{
     for(int i = 0; i<pushConst.numDynamicObjects; i++){
@@ -718,7 +762,8 @@ void constraintMain(uint3 threadIdx : SV_DispatchThreadID)
         solve_BB_BodyCollissionConstrain(dynamic_objects[i],dyn,bodyColissionCompliance,false);
       }
     }
-    
+
+
   }
 
   dynamic_objects[dObjIdx] = dyn;

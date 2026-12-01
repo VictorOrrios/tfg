@@ -23,8 +23,9 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_NONE 0
 #define TEST_CHESS 1
 #define TEST_BOX 2
+#define TEST_PHYSICS 3
 
-#define CURRENT_TEST TEST_CHESS
+#define CURRENT_TEST TEST_PHYSICS
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
@@ -34,7 +35,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define ABLATION_LOD 4                  // Only 1 clipmap level
 #define ABLATION_INCREMENTAL_UPDATES 5  // Turns every update into a complete dense update
 
-#define CURRENT_ABLATION ABLATION_NONE
+#define CURRENT_ABLATION ABLATION_INCREMENTAL_UPDATES
 
 // Dispatch group counts
 #define WORKGROUP_SIZE_1D 64
@@ -44,7 +45,7 @@ NAMESPACE_SHADERIO_BEGIN()
 // Buffers static max limit
 #define MAX_SCENE_OBJECTS 2048*8*4
 CHECK_24_BIT_LIMIT(MAX_SCENE_OBJECTS)
-#define MAX_SCENE_DYNAMIC_OBJECTS 512
+#define MAX_SCENE_DYNAMIC_OBJECTS 512*4
 #define MAX_MATERIALS 32
 #define BRICK_PER_ATLAS_AXIS 512
 const static int NUM_BRICKS_IN_ATLAS = BRICK_PER_ATLAS_AXIS*BRICK_PER_ATLAS_AXIS;
@@ -383,7 +384,9 @@ struct SceneObject{
   float morph;
   uint mat;
   bool physicsActive;
-  uint _pad;
+  uint physicsIndex;
+  uint _pad1;
+  uint _pad2;
 };
 CHECK_STRUCT_ALIGNMENT(SceneObject)
 

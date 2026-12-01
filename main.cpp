@@ -2636,6 +2636,11 @@ int main(int argc, char** argv)
       camera.ctr = glm::vec3(0.0f, 0.0f, 0.0f);
       break;
     }
+    case TEST_PHYSICS:{
+      camera.eye = glm::vec3(1.0f, 5.0f, 5.0f);
+      camera.ctr = glm::vec3(0.0f, 0.0f, 0.0f);
+      break;
+    }
   }
 
   // Set this as the home camera

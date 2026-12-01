@@ -631,6 +631,8 @@ glm::quat vec42quat(glm::vec4 v){
 std::vector<shaderio::SceneObject> Scene::getObjects(){
   std::vector<shaderio::SceneObject> out;
 
+  uint physicsIndex = 0;
+
   for (auto &node : m_root) {
     GeneralParams& p = node.gp;
     SDFParams& sdp = node.sdp;
@@ -656,8 +658,11 @@ std::vector<shaderio::SceneObject> Scene::getObjects(){
       .smoothness=sdp.smoothness,
       .morph=sdp.morph,
       .mat=uint32_t(p.mat),
-      .physicsActive=node.pyp.physicsActive
+      .physicsActive=node.pyp.physicsActive,
+      .physicsIndex=physicsIndex,
     });
+
+    if(node.pyp.physicsActive) physicsIndex++;
   }
 
   return out;
@@ -1328,8 +1333,14 @@ Scene::Scene() {
   Material mat = createMaterial();
   mat.name = "Default";
   mat.shininess = 1.0;
-  mat.albedo = glm::vec3(1,1,0);
+  mat.albedo = glm::vec3(1,1,1);
   int grey = addMaterial(mat);
+
+  mat = createMaterial();
+  mat.name = "Yellow";
+  mat.shininess = 1.0;
+  mat.albedo = glm::vec3(1,1,0);
+  int yellow = addMaterial(mat);
 
   mat = createMaterial();
   mat.name = "Red";

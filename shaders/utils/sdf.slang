@@ -632,3 +632,24 @@ float mapRayQ(float3 point, out Material matResult) {
 
   return result;
 }
+
+float mapStaticNOL(float3 point, float nearRange, int3 nolIdx){
+  if(!USE_NEAR_OBJECT_LIST) return mapStatic(point,nearRange);
+
+  const int size = nearObjectListAtlas[nolIdx]+1;
+  if(size>=NEAR_OBJECT_LIST_SIZE) return mapStatic(point,nearRange);
+
+  const float iniD = 10000.0f;
+  float result = iniD;
+
+  for (int i = 1; i < size; i++) {
+    int3 idx = int3(nolIdx.x, nolIdx.y, i);
+    int obIdx = nearObjectListAtlas[idx];
+    float3 p = float3(point);
+    SceneObject params = objects[obIdx];
+    if(params.physicsActive) continue;
+    result = mapSceneObject(p, params, result);
+  }
+
+  return result;
+}

@@ -129,6 +129,7 @@ public:
   void doTest(float time);
   void dynamicTestUpdateChess(float time);
   void dynamicTestUpdateBox(float time);
+  void dynamicTestUpdatePhysics(float time);
   void setSceneObjects(int preset, int numOfParticles);
   void animateParticlesChess(float time, int numObjects);
   void animateParticlesBox(float time);
