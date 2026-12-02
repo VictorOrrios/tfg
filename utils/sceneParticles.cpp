@@ -106,10 +106,11 @@ void Scene::dynamicTestUpdateChess(float time) {
     "boxes","cylinders","mixed","spheres", "spheres_blobby"
   };
 
-  if(currSamples>2 && delta > 120.0/1000){
+  if(currSamples>3 && delta > 120.0/1000){
     currSamples = 0;
     phase += 1;
     currPower = iniPower;
+    setSceneObjects(phase,1<<currPower);
     LOGI("SKIPPING PHASE, TIME THRESHOLD EXECED\n");
     return;
   }
@@ -171,10 +172,11 @@ void Scene::dynamicTestUpdateBox(float time) {
     "boxes","cylinders","mixed","spheres", "spheres_blobby"
   };
 
-  if(currSamples>2 && delta > 120.0/1000){
+  if(currSamples>3 && delta > 120.0/1000){
     currSamples = 0;
     phase += 1;
     currPower = iniPower;
+    setSceneObjects(phase,1<<currPower);
     LOGI("SKIPPING PHASE, TIME THRESHOLD EXECED\n");
     return;
   }

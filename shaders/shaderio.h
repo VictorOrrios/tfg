@@ -25,17 +25,18 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_BOX 2
 #define TEST_PHYSICS 3
 
-#define CURRENT_TEST TEST_BOX
+#define CURRENT_TEST TEST_CHESS
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
 #define ABLATION_NOL 1                  // Turns off near object list
 #define ABLATION_MATERIALS 2            // Turns off material using the NOL
-#define ABLATION_TRACING 3              // Switches from hardware tracing to compute tracing
+#define ABLATION_COMPUTE_TRACING 3      // Switches from hardware tracing to compute tracing
 #define ABLATION_LOD 4                  // Only 1 clipmap level
 #define ABLATION_INCREMENTAL_UPDATES 5  // Turns every update into a complete dense update
+#define ABLATION_SPHERE_TRACING 6       // Tracing is done via sphere tracing
 
-#define CURRENT_ABLATION ABLATION_NONE
+#define CURRENT_ABLATION ABLATION_SPHERE_TRACING
 
 // Dispatch group counts
 #define WORKGROUP_SIZE_1D 64
@@ -320,8 +321,10 @@ struct LightinParams{
   int    shadowSamples    = 0;
   int    shadowTexelSize  = 1;
   float  shadowSharpness  = 50.0f;
-#if CURRENT_ABLATION == ABLATION_TRACING
+#if CURRENT_ABLATION == ABLATION_COMPUTE_TRACING
   int    tracingMode      = 0;
+#elif CURRENT_ABLATION == ABLATION_SPHERE_TRACING
+  int    tracingMode      = 2;
 #else
   int    tracingMode      = 1;
 #endif
