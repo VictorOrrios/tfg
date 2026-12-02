@@ -25,7 +25,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_BOX 2
 #define TEST_PHYSICS 3
 
-#define CURRENT_TEST TEST_PHYSICS
+#define CURRENT_TEST TEST_BOX
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
@@ -35,7 +35,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define ABLATION_LOD 4                  // Only 1 clipmap level
 #define ABLATION_INCREMENTAL_UPDATES 5  // Turns every update into a complete dense update
 
-#define CURRENT_ABLATION ABLATION_INCREMENTAL_UPDATES
+#define CURRENT_ABLATION ABLATION_NONE
 
 // Dispatch group counts
 #define WORKGROUP_SIZE_1D 64

@@ -90,7 +90,8 @@ void Scene::dynamicTestUpdateChess(float time) {
   float delta = time - timeLast;
   timeLast = time;
 
-  static ofstream output("output.txt");
+  std::string name = "test_chess_abalation_"+std::to_string(CURRENT_ABLATION)+".txt";
+  static ofstream output(name);
 
   static int phase = -1;
   static int maxPhase = 4;
@@ -154,7 +155,8 @@ void Scene::dynamicTestUpdateBox(float time) {
   float delta = time - timeLast;
   timeLast = time;
 
-  static ofstream output("output.txt");
+  std::string name = "test_bbox_abalation_"+std::to_string(CURRENT_ABLATION)+".txt";
+  static ofstream output(name);
 
   static int phase = -1;
   static int maxPhase = 4;
