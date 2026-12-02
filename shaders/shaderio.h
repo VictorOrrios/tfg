@@ -25,7 +25,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_BOX 2
 #define TEST_PHYSICS 3
 
-#define CURRENT_TEST TEST_CHESS
+#define CURRENT_TEST TEST_NONE
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
@@ -36,7 +36,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define ABLATION_INCREMENTAL_UPDATES 5  // Turns every update into a complete dense update
 #define ABLATION_SPHERE_TRACING 6       // Tracing is done via sphere tracing
 
-#define CURRENT_ABLATION ABLATION_SPHERE_TRACING
+#define CURRENT_ABLATION ABLATION_NONE
 
 // Dispatch group counts
 #define WORKGROUP_SIZE_1D 64
