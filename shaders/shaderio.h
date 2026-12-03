@@ -25,7 +25,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_BOX 2
 #define TEST_PHYSICS 3
 
-#define CURRENT_TEST TEST_NONE
+#define CURRENT_TEST TEST_BOX
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
@@ -35,6 +35,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define ABLATION_LOD 4                  // Only 1 clipmap level
 #define ABLATION_INCREMENTAL_UPDATES 5  // Turns every update into a complete dense update
 #define ABLATION_SPHERE_TRACING 6       // Tracing is done via sphere tracing
+#define ABLATION_SMOOTH_NORMALS 7       // Turns on smooth normals
 
 #define CURRENT_ABLATION ABLATION_NONE
 
@@ -330,7 +331,11 @@ struct LightinParams{
 #endif
   // analyticSmoothNormal (Smooth normals WIP) returns a near constant normal on
   // NVIDIA, which flattens all shading. Off by default until that is fixed.
+#if CURRENT_ABLATION == ABLATION_SMOOTH_NORMALS
+  int    smoothNormals    = 1;
+#else
   int    smoothNormals    = 0;
+#endif
 };
 
 struct DebugParams{
