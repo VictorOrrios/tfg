@@ -15,7 +15,7 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID){
   uint2 iResolution;
   normalImage.GetDimensions(iResolution.x, iResolution.y);
   float2 uv = fragCoord/iResolution;
-  
+
   if(any(fragCoord >= iResolution))
     return;
 
@@ -29,7 +29,7 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID){
   Bbox bbox = unitBBox;
   bbox.bMin = bbox.bMin*bboxSize+bboxPos;
   bbox.bMax = bbox.bMax*bboxSize+bboxPos;
-  
+
   //depth = rayMarchAmaWoo(r,bbox,normal);
   depth = traceScene(r,normal,mat,debug);
 
@@ -51,7 +51,7 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID){
     // If the pixel needs to compute shadow
     if(all(fragCoord % pushConst.lp.shadowTexelSize == pushConst.lp.shadowTexelSize/2)){
       if(pushConst.lp.shadowSamples == 0){
-      shadow = 1.0;
+        shadow = 1.0;
       }else if(dot(normal,pushConst.lp.lightDir) > -0.3){
         const float k = 180.0;
         float3 p = r.orig + r.dir*depth;

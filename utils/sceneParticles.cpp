@@ -64,13 +64,34 @@ glm::vec3 particlePosition(int index, float time, float speed,
   return domainMin + (u * 0.5f + 0.5f) * extent;
 }
 
+void Scene::doTest(float time){
+  switch (CURRENT_TEST) {
+    case TEST_NONE:{
+      // Nothing
+      break;
+    }
+    case TEST_CHESS:{
+      dynamicTestUpdateChess(time);
+      break;
+    }
+    case TEST_BOX:{
+      dynamicTestUpdateBox(time);
+      break;
+    }
+    case TEST_PHYSICS:{
+      dynamicTestUpdatePhysics(time);
+      break;
+    }
+  }
+}
+
 void Scene::dynamicTestUpdateChess(float time) {
   static float timeLast = 0;
   float delta = time - timeLast;
   timeLast = time;
-  static float result = 0.0;
 
-  static ofstream output("output.txt");
+  std::string name = "test_chess_abalation_"+std::to_string(CURRENT_ABLATION)+".txt";
+  static ofstream output(name);
 
   static int phase = -1;
   static int maxPhase = 4;
@@ -85,6 +106,15 @@ void Scene::dynamicTestUpdateChess(float time) {
     "boxes","cylinders","mixed","spheres", "spheres_blobby"
   };
 
+  if(currSamples>3 && delta > 120.0/1000){
+    currSamples = 0;
+    phase += 1;
+    currPower = iniPower;
+    setSceneObjects(phase,1<<currPower);
+    LOGI("SKIPPING PHASE, TIME THRESHOLD EXECED\n");
+    return;
+  }
+
   // If ended
   if(phase>maxPhase) return;
   if(time<1.0) return;
@@ -92,13 +122,12 @@ void Scene::dynamicTestUpdateChess(float time) {
   if(currSamples >= maxSamples){
     // Record test
     if(phase>=0){
-      output << phases[phase]<<" "<<(1<<currPower)<<" "<<(result/maxSamples*1000.0)<<endl;
+      recordSnapshot(output,phases[phase],1<<currPower);
     }
 
     // Advance power
     currPower++;
     currSamples = 0;
-    result = 0.0;
 
     // Advance phase
     if(currPower>maxPower){
@@ -116,7 +145,6 @@ void Scene::dynamicTestUpdateChess(float time) {
 
   }else{
     // Record sample
-    result+=delta;
     currSamples++;
   }
 
@@ -127,9 +155,9 @@ void Scene::dynamicTestUpdateBox(float time) {
   static float timeLast = 0;
   float delta = time - timeLast;
   timeLast = time;
-  static float result = 0.0;
 
-  static ofstream output("output.txt");
+  std::string name = "test_bbox_abalation_"+std::to_string(CURRENT_ABLATION)+".txt";
+  static ofstream output(name);
 
   static int phase = -1;
   static int maxPhase = 4;
@@ -144,6 +172,15 @@ void Scene::dynamicTestUpdateBox(float time) {
     "boxes","cylinders","mixed","spheres", "spheres_blobby"
   };
 
+  if(currSamples>3 && delta > 120.0/1000){
+    currSamples = 0;
+    phase += 1;
+    currPower = iniPower;
+    setSceneObjects(phase,1<<currPower);
+    LOGI("SKIPPING PHASE, TIME THRESHOLD EXECED\n");
+    return;
+  }
+
   // If ended
   if(phase>maxPhase) return;
   if(time<1.0) return;
@@ -151,13 +188,12 @@ void Scene::dynamicTestUpdateBox(float time) {
   if(currSamples >= maxSamples){
     // Record test
     if(phase>=0){
-      output << phases[phase]<<" "<<(1<<currPower)<<" "<<(result/maxSamples*1000.0)<<endl;
+      recordSnapshot(output,phases[phase],1<<currPower);
     }
 
     // Advance power
     currPower++;
     currSamples = 0;
-    result = 0.0;
 
     // Advance phase
     if(currPower>maxPower){
@@ -175,11 +211,81 @@ void Scene::dynamicTestUpdateBox(float time) {
 
   }else{
     // Record sample
-    result+=delta;
     currSamples++;
   }
 
   animateParticlesBox(time+10.0);
+}
+
+void Scene::dynamicTestUpdatePhysics(float time)
+{
+    static bool setupDone = false;
+
+    if (setupDone)
+        return;
+
+    Node* plain = createNode(shaderio::PrimType::Plane);
+    plain->gp.position = glm::vec3(0.0f);
+    updateNodeData(plain);
+    addNode(plain);
+
+    Node* sphere = createNode(shaderio::PrimType::Sphere);
+    sphere->gp.scale = 3.5f;
+    sphere->sdp.combOp =
+        static_cast<int>(CombinationOp::Substraction) + 2;
+    sphere->sdp.smoothness = 0.04f;
+
+    updateNodeData(sphere);
+    addNode(sphere);
+
+    const int numOfParticles = 512*4;
+
+    std::vector<Node> particles;
+    particles.reserve(numOfParticles);
+
+    for (int i = 0; i < numOfParticles; i++)
+    {
+        Node* node = createNode(shaderio::PrimType::Sphere);
+
+        node->gp.position =
+            glm::vec3(i % 10, i / 100, (i / 10) % 10)
+            * glm::vec3(0.2f, 0.3f, 0.2f)
+            + glm::vec3(-1.0f, -0.5f, -1.0f);
+
+        node->gp.scale = 0.2f;
+        node->sdp.combOp =
+            static_cast<int>(CombinationOp::Union) + 2;
+        node->sdp.smoothness = 0.04f;
+        node->gp.mat = 4;
+
+        node->pyp.physicsActive = true;
+        node->pyp.prev_position = node->gp.position;
+
+        updateNodeData(node);
+
+        particles.push_back(*node);
+    }
+
+    m_root.insert(m_root.end(), particles.begin(), particles.end());
+
+    setupDone = true;
+}
+
+void Scene::recordSnapshot(std::ofstream& output, std::string phase, int numObjects){
+  std::vector<nvutils::ProfilerTimeline::Snapshot> frameSnapshots;
+  std::vector<nvutils::ProfilerTimeline::Snapshot> asyncSnapshots;
+  m_profiler->getSnapshots(frameSnapshots, asyncSnapshots);
+
+  output<<"Phase,"<<phase<<",NumObjects,"<<numObjects;
+  for(auto& snapshot: frameSnapshots){
+    for(int i = 0; i<snapshot.timerNames.size(); i++){
+      auto& timerName = snapshot.timerNames[i];
+      auto& timerInfo = snapshot.timerInfos[i];
+
+      output<<","<<timerName<<","<<timerInfo.gpu.average;
+    }
+  }
+  output<<endl;
 }
 
 void Scene::setSceneObjects(int preset, int numOfParticles) {
@@ -218,7 +324,7 @@ void Scene::setSceneObjects(int preset, int numOfParticles) {
       particle->sdp.combOp = (int)CombinationOp::Union + 2;
       particle->sdp.smoothness = 0.02;
     }
-    particle->gp.mat = int(randomFloat1()*4.0);
+    particle->gp.mat = int(randomFloat1()*4.0)+1;
     updateNodeData(particle);
     addNode(particle);
   }
@@ -229,8 +335,9 @@ void Scene::setSceneObjects(int preset, int numOfParticles) {
 void Scene::animateParticlesChess(float time, int numObjects) {
   const float speed = 1.0f;
 
-  const glm::vec3 domainMin(-20.0f, -1.0f, -20.0f);
-  const glm::vec3 domainMax(20.0f, 1.0f, 20.0f);
+  const float range = 50.0f;
+  const glm::vec3 domainMin(-range, -1.0f, -range);
+  const glm::vec3 domainMax(range, 1.0f, range);
 
   int gridSize = static_cast<int>(glm::ceil(glm::sqrt(float(numObjects))));
 

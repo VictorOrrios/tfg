@@ -549,9 +549,13 @@ float map(float3 point, out Material matResult) {
 }
 
 // General map function using cached nol
-float mapNOL(float3 point, int3 nolIdx) {
-  const float iniD = 10000.0f;
+float mapNOL(float3 point, int3 nolIdx, int level) {
+  if(!USE_NEAR_OBJECT_LIST) return map(point,level);
+
   const int size = nearObjectListAtlas[nolIdx]+1;
+  if(size>=NEAR_OBJECT_LIST_SIZE) return map(point,level);
+
+  const float iniD = 10000.0f;
   float result = iniD;
 
   for (int i = 1; i < size; i++) {
@@ -567,6 +571,8 @@ float mapNOL(float3 point, int3 nolIdx) {
 
 // General map function using ray query
 float mapRayQ(float3 point, int level) {
+  if(!USE_NEAR_OBJECT_LIST) return map(point,level);
+
   const float iniD = 10000.0f;
   float result = iniD;
 
@@ -672,6 +678,8 @@ float mapOverflowedMat(float3 point, out Material matResult) {
 
 // Map function for getting the material at point using cached nol
 float mapNOL(float3 point, int3 nolIdx, out Material matResult) {
+  if(!USE_NEAR_OBJECT_LIST) return map(point,matResult);
+
   const float iniD = 10000.0f;
   const int count = nearObjectListAtlas[nolIdx];
   if (count >= NEAR_OBJECT_LIST_SIZE)
@@ -693,6 +701,8 @@ float mapNOL(float3 point, int3 nolIdx, out Material matResult) {
 
 // Map function for getting the material at point using ray query
 float mapRayQ(float3 point, out Material matResult) {
+  if(!USE_NEAR_OBJECT_LIST) return map(point,matResult);
+
   const float iniD = 10000.0f;
   float result = iniD;
 
@@ -708,6 +718,27 @@ float mapRayQ(float3 point, out Material matResult) {
     float3 p = float3(point);
     SceneObject params = objects[obIdx];
     result = mapSceneObjectMat(point, params, result, materials[params.mat],matResult);
+  }
+
+  return result;
+}
+
+float mapStaticNOL(float3 point, float nearRange, int3 nolIdx){
+  if(!USE_NEAR_OBJECT_LIST) return mapStatic(point,nearRange);
+
+  const int size = nearObjectListAtlas[nolIdx]+1;
+  if(size>=NEAR_OBJECT_LIST_SIZE) return mapStatic(point,nearRange);
+
+  const float iniD = 10000.0f;
+  float result = iniD;
+
+  for (int i = 1; i < size; i++) {
+    int3 idx = int3(nolIdx.x, nolIdx.y, i);
+    int obIdx = nearObjectListAtlas[idx];
+    float3 p = float3(point);
+    SceneObject params = objects[obIdx];
+    if(params.physicsActive) continue;
+    result = mapSceneObject(p, params, result);
   }
 
   return result;

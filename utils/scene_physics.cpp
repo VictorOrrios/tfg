@@ -57,7 +57,7 @@ void updateVelocities(Scene::Node* n, float dt){
   );
   if(d_rot.w < 0.0)
     pyp.omega *= -1;
-/* 
+/*
   LOGI("v %f,%f,%f omega %f,%f,%f d_rot %f,%f,%f,%f rot %f,%f,%f,%f pre_rot_inv %f,%f,%f,%f prev_rotation %f,%f,%f,%f\n",
     pyp.vel.x,pyp.vel.y,pyp.vel.z,
     pyp.omega.x,pyp.omega.y,pyp.omega.z,
@@ -82,16 +82,16 @@ float getInverseMass(Scene::Node* n, glm::vec3 normal, glm::vec3 pos){
   rn = pyp.inv_rotation * rn;
 
   float w = pyp.inv_mass +
-    rn.x * rn.x * pyp.inv_inertia.x + 
-    rn.y * rn.y * pyp.inv_inertia.y + 
+    rn.x * rn.x * pyp.inv_inertia.x +
+    rn.y * rn.y * pyp.inv_inertia.y +
     rn.z * rn.z * pyp.inv_inertia.z;
-/* 
+/*
   LOGI("rn %f,%f,%f inv_mass %f\n",
     rn.x,rn.y,rn.z,
     pyp.inv_mass
   );
  */
-  return w;  
+  return w;
 }
 
 void applyCorrection(Scene::Node* n, glm::vec3 corr, glm::vec3 point){
@@ -115,7 +115,7 @@ void applyCorrection(Scene::Node* n, glm::vec3 corr, glm::vec3 point){
     0.0,
     dOmega.x,
     dOmega.y,
-    dOmega.z  
+    dOmega.z
   );
 
   d_rot *= gp.rotation;
@@ -155,7 +155,7 @@ float applyCorrection(Scene::Node* na, Scene::Node* nb, float dt, float complian
     applyCorrection(nb,normal,pointB);
   }
 
-  
+
   return lambda * dt_m2;
 }
 
@@ -172,7 +172,7 @@ void solveDistanceConstrain(Scene::Node *n, glm::vec3 attach_point ,glm::vec3 fi
   Scene::PhysicsParams& pyp = n->pyp;
 
   glm::vec3 attach_point_world = local2World(n,attach_point);
-  
+
   glm::vec3 corr = fixed_pos - attach_point_world;
   float curr_dist = glm::length(corr);
 
@@ -186,7 +186,7 @@ void solveDistanceConstrain(Scene::Node *n, glm::vec3 attach_point ,glm::vec3 fi
     n,nullptr,
     dt,compliance,corr,
     attach_point_world,fixed_pos);
-  /* 
+  /*
   LOGI("curr_dist %f force %f corr %f,%f,%f new pos %f,%f,%f\n",
     curr_dist,force,
     corr.x,corr.y,corr.z,
@@ -199,22 +199,22 @@ void Scene::solveCollisionConstraint(int nodeIdx, float compliance, float dt){
   Node& n = m_root[nodeIdx];
   Scene::GeneralParams& gp = n.gp;
   Scene::PhysicsParams& pyp = n.pyp;
-  
+
   float sdValue = map(gp.position, nodeIdx);
   float radius = gp.scale/2.0;
   float C = radius - sdValue;
-  
+
   if(C <= 0)
     return;
 
-  glm::vec3 normal = evalNormal(gp.position,nodeIdx); 
+  glm::vec3 normal = evalNormal(gp.position,nodeIdx);
   glm::vec3 corr = normal*C;
 
   float force = applyCorrection(
     &n,nullptr,
     dt,compliance,corr,
     gp.position,glm::vec3(0.0));
-  
+
 }
 
 void Scene::updateNodePysicsData(Node *n) {
@@ -269,7 +269,7 @@ solve(𝐶, ∆𝑡):
     𝐱𝑖 ← 𝐱𝑖 + ∆𝐱𝑖
 */
 void Scene::simulate(float dts, int substeps){
-  if(dts <= 0.0) 
+  if(dts <= 0.0)
     return;
 
   int lastIdx = m_root.size()-1;
@@ -313,22 +313,22 @@ float Scene::sphereTrace(glm::vec3 orig, glm::vec3 dir){
   const int MAX_ITERATIONS = shaderio::NUM_VOXELS_PER_AXIS * int(CLIPMAP_LEVELS*0.5);
   const float MIN_DIST = 0.0001;
   const float maxDepth = 100.0;
-  
+
   float depth = 0.0;
 
   for(int i = 0; i < MAX_ITERATIONS; i++){
     glm::vec3 p = orig + dir * depth;
     float dist = map(p);
-    
+
     if(glm::abs(dist) < MIN_DIST){
       return depth;  // Hit
     }
-    
+
     if(depth >= maxDepth) return -1.0;  // No hit
 
     depth += dist;
   }
-  
+
   return -1.0;
 }
 
@@ -336,22 +336,22 @@ float Scene::sphereTraceTerrain(glm::vec3 orig, glm::vec3 dir){
   const int MAX_ITERATIONS = shaderio::NUM_VOXELS_PER_AXIS * int(CLIPMAP_LEVELS*0.5);
   const float MIN_DIST = 0.0001;
   const float maxDepth = 100.0;
-  
+
   float depth = 0.0;
 
   for(int i = 0; i < MAX_ITERATIONS; i++){
     glm::vec3 p = orig + dir * depth;
     float dist = mapTerrain(p);
-    
+
     if(glm::abs(dist) < MIN_DIST){
       return depth;  // Hit
     }
-    
+
     if(depth >= maxDepth) return -1.0;  // No hit
 
     depth += dist;
   }
-  
+
   return -1.0;
 }
 
@@ -390,7 +390,7 @@ void Scene::userAction(glm::vec3 pos, glm::vec3 dir, float dts){
         case UserAction::NoneAction:
           // Do nothing
           break;
-        
+
         case UserAction::Launch:{
 
           m_selected = m_root.size()-1;
@@ -398,7 +398,7 @@ void Scene::userAction(glm::vec3 pos, glm::vec3 dir, float dts){
 
           dir += glm::normalize(randomVec3())*0.05f;
           dir = glm::normalize(dir);
-      
+
           body->gp.scale = m_userActionSize;
           body->gp.position = pos + dir*(m_userActionSize+0.15f);
           body->gp.mat = m_mat.size()-1;
@@ -441,7 +441,7 @@ void Scene::userAction(glm::vec3 pos, glm::vec3 dir, float dts){
           updateNodeData(body);
           addNode(body);
           m_selected = -1;
-          
+
           break;
         }
 

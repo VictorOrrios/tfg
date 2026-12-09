@@ -5,6 +5,8 @@
 #include "sdf.slang"      // SDF functions, operations and primitives
 #include "palettes.slang" // Debug color palette
 
+static constexpr bool USE_NEAR_OBJECT_LIST = NEAR_OBJECT_LIST_SIZE > 0;
+
 
 // Evaluates the whole sdf scene in a point in space
 float map(float3 p){
@@ -145,7 +147,11 @@ Material evalMat(float3 p, float3 n, int3 NOLidx){
   //return materials[0];
 
   Material mat;
-  mapNOL(p,NOLidx,mat);
+  if(USE_NEAR_OBJECT_LIST && CURRENT_ABLATION != ABLATION_MATERIALS){
+    mapNOL(p,NOLidx,mat);
+  }else{
+    map(p,mat);
+  }
 
   if(mat.type == MaterialType::Debug){
     const float debug_scale = 1.0;

@@ -4,8 +4,6 @@
 #include "utils/sdf.slang"          // SDF functions, operations and primitives
 #include "utils/descriptors.slang"  // External memory definitions
 
-static constexpr bool USE_NEAR_OBJECT_LIST = NEAR_OBJECT_LIST_SIZE > 0;
-
 int allocPointer() {
   int index;
   InterlockedAdd(counters[int(Counters::allocCounter)], 1, index);

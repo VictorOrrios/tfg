@@ -1,5 +1,7 @@
 #include "scene.hpp"
 
+#include "glm/ext/vector_float4.hpp"
+#include "glm/ext/vector_int4.hpp"
 #include "rng.hpp"
 #include "sdf.hpp"
 
@@ -654,8 +656,9 @@ std::vector<shaderio::SceneObject> Scene::getObjects(){
       .smoothness=sdp.smoothness,
       .morph=sdp.morph,
       .mat=uint32_t(p.mat),
-      .physicsActive=node.pyp.physicsActive
+      .physicsActive=node.pyp.physicsActive,
     });
+
   }
 
   return out;
@@ -1280,21 +1283,32 @@ std::vector<shaderio::BuildJob> Scene::getBuildJobs2(glm::ivec3 currCamId0, glm:
 }
 
 std::vector<shaderio::BuildJob> Scene::getDenseBuildJobs(glm::ivec3 currCamId0, glm::ivec3 prevCamId0){
-  std::vector<shaderio::BuildJob> out, baseJobs;
+  std::vector<shaderio::BuildJob> out;
 
-  nvutils::Bbox bbox(glm::vec3(-11.0),glm::vec3(11.0));
-  baseJobs = createBaseBuildJobs(bbox,currCamId0);
-
-  for(auto& buildJob: baseJobs){
-    auto splited = splitBuildJob(buildJob,currCamId0);
-    out.insert(out.end(),splited.begin(),splited.end());
+  for (auto& node : m_root) {
+    if (node.needsRefresh) {
+      node.gp.prevBbox = nvutils::Bbox(node.gp.bbox);
+      node.needsRefresh = false;
+    }
   }
 
-  int bricks = 0;
-  for(auto& job: out){
-    bricks += job.num_b.x+job.num_b.y+job.num_b.z;
+  for(int level = 0; level<CLIPMAP_LEVELS; level++){
+    glm::ivec3 camIdOffset = (currCamId0>>level) - (NUM_BRICKS_PER_AXIS/2);
+
+    for(int x=0;x<NUM_BRICKS_PER_AXIS;x+=MAX_BUILD_JOB_SIZE)
+    for(int y=0;y<NUM_BRICKS_PER_AXIS;y+=MAX_BUILD_JOB_SIZE)
+    for(int z=0;z<NUM_BRICKS_PER_AXIS;z+=MAX_BUILD_JOB_SIZE){
+
+      out.push_back({
+        .min_id_level=glm::ivec4(
+          x+camIdOffset.x,
+          y+camIdOffset.y,
+          z+camIdOffset.z
+          ,level),
+        .num_b=glm::ivec4(MAX_BUILD_JOB_SIZE)
+      });
+    }
   }
-  LOGI("Num brick in build jobs: %i \n",bricks);
 
   return out;
 }
@@ -1315,8 +1329,14 @@ Scene::Scene() {
   Material mat = createMaterial();
   mat.name = "Default";
   mat.shininess = 1.0;
-  mat.albedo = glm::vec3(1,1,0);
+  mat.albedo = glm::vec3(1,1,1);
   int grey = addMaterial(mat);
+
+  mat = createMaterial();
+  mat.name = "Yellow";
+  mat.shininess = 1.0;
+  mat.albedo = glm::vec3(1,1,0);
+  int yellow = addMaterial(mat);
 
   mat = createMaterial();
   mat.name = "Red";
@@ -1333,7 +1353,7 @@ Scene::Scene() {
   mat.albedo = glm::vec3(0.22, 0.533, 1);
   int blue = addMaterial(mat);
 
-  const int NUM_OF_PARTICLES = 2048*2*2*2;
+  const int NUM_OF_PARTICLES = 0;
   for(int i = 0; i<NUM_OF_PARTICLES; i++){
     Node *particle = createNode(shaderio::PrimType::Box);
     particle->gp.scale = 0.2;
