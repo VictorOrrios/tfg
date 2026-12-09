@@ -1720,7 +1720,8 @@ public:
     float maxSmooth = 0.0f;
     for(const shaderio::SceneObject& o : objectsVector){
       orderFree = orderFree && o.combOp == 0;  // union
-      maxSmooth = std::max(maxSmooth, o.smoothness);
+      if(o.combOp == 2 || o.combOp == 3)       // smooth union, smooth subtraction
+        maxSmooth = std::max(maxSmooth, o.smoothness);
     }
     m_pushConst.orderFreeOps  = orderFree ? 1 : 0;
     m_pushConst.maxSmoothness = maxSmooth;

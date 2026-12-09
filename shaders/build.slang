@@ -147,7 +147,10 @@ float buildJobMapRayQ(float3 point, int level,
   const float nearRange = MAX_BRICK_VALUES[level];
   float result = iniD;
 
-  objASQuery(point, level, nearObjectList);
+  // Every voxel of the brick needs the objects within its clamp range plus
+  // what smooth ops can pull in from there.
+  const float margin = nearRange + smoothOpReach();
+  objASQuery(point, tlasLevelForMargin(margin), margin, nearObjectList);
 
   // Overflowed list: report a surface so the brick isn't culled; brick jobs use mapOverflowed().
   if(nearObjectList[0] >= NEAR_OBJECT_LIST_SIZE)

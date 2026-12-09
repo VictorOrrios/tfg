@@ -571,7 +571,7 @@ float mapRayQ(float3 point, int level) {
   float result = iniD;
 
   uint32_t nearObjectList[NEAR_OBJECT_LIST_SIZE];
-  objASQuery(point, level, nearObjectList);
+  objASQuery(point, level, MAX_BRICK_VALUES[level], nearObjectList);
 
   if(nearObjectList[0] >= NEAR_OBJECT_LIST_SIZE)
     return map(point, level);
@@ -643,13 +643,20 @@ int tlasLevelForMargin(float margin) {
   return CLIPMAP_LEVELS - 1;
 }
 
+// How far away a smooth op can still change the result. The smooth ops widen
+// k by 4 (k *= 4.0 in opSmoothUnion), and an object stops mattering once it is
+// k farther than the current distance, so culling margins have to add this.
+float smoothOpReach() {
+  return 4.0 * pushConst.maxSmoothness;
+}
+
 // Voxel value for an overflowed brick. Only objects within the clamp range
 // matter, so a finer TLAS than the brick's own level is enough.
 float mapOverflowed(float3 point, int level) {
   if (pushConst.orderFreeOps == 0)
     return map(point, level);
 
-  const float margin = MAX_VOXEL_VALUES[level] + pushConst.maxSmoothness;
+  const float margin = MAX_VOXEL_VALUES[level] + smoothOpReach();
   return mapStream(point, tlasLevelForMargin(margin), margin);
 }
 
@@ -659,7 +666,7 @@ float mapOverflowedMat(float3 point, out Material matResult) {
     return map(point, matResult);
 
   const int level = getLevelOfPoint(point);
-  const float margin = MAX_VOXEL_VALUES[level] + pushConst.maxSmoothness;
+  const float margin = MAX_VOXEL_VALUES[level] + smoothOpReach();
   return mapStreamMat(point, tlasLevelForMargin(margin), margin, matResult);
 }
 
@@ -690,7 +697,7 @@ float mapRayQ(float3 point, out Material matResult) {
   float result = iniD;
 
   uint32_t nearObjectList[NEAR_OBJECT_LIST_SIZE];
-  objASQuery(point, CLIPMAP_LEVELS, nearObjectList);
+  objASQuery(point, CLIPMAP_LEVELS, 0.0, nearObjectList);
 
   if(nearObjectList[0] >= NEAR_OBJECT_LIST_SIZE)
     return map(point, matResult);

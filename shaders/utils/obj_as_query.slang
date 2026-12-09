@@ -1,5 +1,6 @@
 #include "../shaderio.h"     // Shared definitions with CPU
 #include "common.slang"      // Shared definitions with shaders
+#include "bbox.slang"        // AABB helpers
 #include "descriptors.slang" // External memory definitions
 
 #define INSERTION_SORT_THRESHOLD 32
@@ -81,9 +82,10 @@ void radixSort(inout uint list[]) {
   }
 }
 
-// Sorted indices of the objects at point, with the count in list[0].
+// Sorted indices of the objects whose box, grown by margin, holds point, with
+// the count in list[0]. The TLAS at tlasLevel must be inflated by at least margin.
 // Filled in place: returning the array by value broke the pipeline at 512*8.
-void objASQuery(float3 point, int level, out uint32_t list[NEAR_OBJECT_LIST_SIZE]) {
+void objASQuery(float3 point, int tlasLevel, float margin, out uint32_t list[NEAR_OBJECT_LIST_SIZE]) {
   RayQuery<RAY_FLAG_NONE> query;
 
   RayDesc ray;
@@ -92,17 +94,21 @@ void objASQuery(float3 point, int level, out uint32_t list[NEAR_OBJECT_LIST_SIZE
   ray.TMin = 0.0;
   ray.TMax = 0.0000001;
 
-  query.TraceRayInline(tlasObj[level], RAY_FLAG_NONE, 0xFF, ray);
+  query.TraceRayInline(tlasObj[tlasLevel], RAY_FLAG_NONE, 0xFF, ray);
 
   // Single exit: an early return makes the compiler copy the out array.
   int i = 1;
   bool full = false;
   while (query.Proceed()) {
+    const uint32_t objIdx = (uint32_t)query.CandidateInstanceIndex();
+    // A coarser TLAS than margin needs returns extra candidates
+    if (!nearBbox(point, aabbs[objIdx], margin))
+      continue;
     if (i == NEAR_OBJECT_LIST_SIZE) {
       full = true;
       break;
     }
-    list[i] = (uint32_t)query.CandidateInstanceIndex();
+    list[i] = objIdx;
     i++;
   }
 
