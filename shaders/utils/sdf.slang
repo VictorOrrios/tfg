@@ -588,7 +588,7 @@ float mapRayQ(float3 point, int level) {
 }
 
 // Evaluates the objects near point straight from the TLAS, in traversal order.
-// Only exact if every op commutes; callers check pushConst.orderFreeOps.
+// Only exact if the order doesn't matter; callers check pushConst.orderFreeOps.
 float mapStream(float3 point, int tlasLevel, float margin) {
   const float iniD = 10000.0f;
   float result = iniD;

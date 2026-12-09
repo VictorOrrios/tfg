@@ -289,7 +289,7 @@ struct PushConstant{
   int numObjects;
   int numDynamicObjects;
   uint frameCount = 0;
-  int   orderFreeOps  = 0;    // 1 if every op is union or smooth union
+  int   orderFreeOps  = 0;    // 1 if every op is a hard union, so evaluation order doesn't matter
   float maxSmoothness = 0.0f; // Largest smoothness in the scene
 };
 

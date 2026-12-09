@@ -1713,11 +1713,13 @@ public:
     if(materialsVector.size()>MAX_MATERIALS)
       LOGE("Number of scene materials exceeds maximum %zu > %i\n",materialsVector.size(),MAX_MATERIALS);
 
-    // Overflowed bricks are evaluated in TLAS order, which is only exact if every op commutes.
+    // Overflowed bricks are evaluated in TLAS order, which is only exact if the order
+    // doesn't matter. It doesn't for hard union (min). Smooth union commutes but isn't
+    // associative: another order moves the blend where three or more objects overlap.
     bool  orderFree = true;
     float maxSmooth = 0.0f;
     for(const shaderio::SceneObject& o : objectsVector){
-      orderFree = orderFree && (o.combOp == 0 || o.combOp == 2);  // union, smooth union
+      orderFree = orderFree && o.combOp == 0;  // union
       maxSmooth = std::max(maxSmooth, o.smoothness);
     }
     m_pushConst.orderFreeOps  = orderFree ? 1 : 0;
