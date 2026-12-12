@@ -34,13 +34,32 @@ inline float3x4 createTransform(int3 id, int level) {
   return float3x4(s, 0, 0, pos.x, 0, s, 0, pos.y, 0, 0, s, pos.z);
 }
 
+uint64_t brickBlasAddress() {
+  return (uint64_t(pushConst.brickBlasHi) << 32) | uint64_t(pushConst.brickBlasLo);
+}
+
 void updateInstance(int instIdx, int3 id, int level) {
   instancesBrick[instIdx].mask = 0xFF;
   instancesBrick[instIdx].transform = createTransform(id, level);
   instancesBrick[instIdx].instanceCustomIndex = level;
+  instancesBrick[instIdx].blasAddress = brickBlasAddress();
 }
 
-void maskInstance(int instIdx) { instancesBrick[instIdx].mask = 0x00; }
+// A null BLAS makes the slot inactive, which full builds skip but a refit can't change.
+void maskInstance(int instIdx) {
+  instancesBrick[instIdx].mask = 0x00;
+  if (pushConst.brickSlotsInactive != 0)
+    instancesBrick[instIdx].blasAddress = 0;
+}
+
+// Brings every dead slot in line with brickSlotsInactive after a mode change.
+[shader("compute")]
+[numthreads(256, 1, 1)]
+void syncSlotsMain(uint3 tId: SV_DispatchThreadID) {
+  const int i = int(tId.x);
+  if (i < NUM_BRICKS_IN_ATLAS && instancesBrick[i].mask == 0)
+    instancesBrick[i].blasAddress = pushConst.brickSlotsInactive != 0 ? 0 : brickBlasAddress();
+}
 
 /*
 // Potential optimization

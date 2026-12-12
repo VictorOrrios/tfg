@@ -356,6 +356,9 @@ struct PushConstant{
   DebugParams debug;
   LightinParams lp;
   PhysicsParams pyp;
+  uint brickBlasLo = 0;        // brick BLAS address, low word
+  uint brickBlasHi = 0;        // brick BLAS address, high word
+  int  brickSlotsInactive = 0; // dead brick slots hold a null BLAS
   int numObjects;
   int numDynamicObjects;
   uint frameCount = 0;
