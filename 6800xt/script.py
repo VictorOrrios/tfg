@@ -41,13 +41,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ABLATION_NAMES = [
-    "Default",
-    "NOL",
-    "Materials",
+    "Full pipeline",
+    "No near object list",
+    "Globally evaluated materials",
     "Compute tracing",
-    "LOD",
-    "Incremental updates",
+    "Single LOD",
+    "Dense updates",
     "Sphere tracing",
+    "Flat normals",
 ]
 
 FILE_PATTERN = re.compile(
