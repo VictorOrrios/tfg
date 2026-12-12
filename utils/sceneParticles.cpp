@@ -256,7 +256,7 @@ void Scene::dynamicTestUpdatePhysics(float time)
         node->sdp.combOp =
             static_cast<int>(CombinationOp::Union) + 2;
         node->sdp.smoothness = 0.04f;
-        node->gp.mat = 0;
+        node->gp.mat = 4;
 
         node->pyp.physicsActive = true;
         node->pyp.prev_position = node->gp.position;

@@ -25,7 +25,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_BOX 2
 #define TEST_PHYSICS 3
 
-#define CURRENT_TEST TEST_PHYSICS
+#define CURRENT_TEST TEST_BOX
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
@@ -37,7 +37,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define ABLATION_SPHERE_TRACING 6       // Tracing is done via sphere tracing
 #define ABLATION_SMOOTH_NORMALS 7       // Turns off smooth normals
 
-#define CURRENT_ABLATION ABLATION_NONE
+#define CURRENT_ABLATION ABLATION_SMOOTH_NORMALS
 
 // Dispatch group counts
 #define WORKGROUP_SIZE_1D 64
@@ -347,7 +347,7 @@ struct DebugParams{
 struct PhysicsParams{
   float dts;
   float time_dilation = 0.0;
-  int sub_steps = 3;
+  int sub_steps = 10;
   float3 gravity = float3(0.0f,-9.8f,0.0f);
 };
 
