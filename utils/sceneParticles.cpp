@@ -106,7 +106,7 @@ void Scene::dynamicTestUpdateChess(float time) {
     "boxes","cylinders","mixed","spheres", "spheres_blobby"
   };
 
-  if(currSamples>3 && delta > 120.0/1000){
+  if(currSamples>5 && delta > 200.0/1000){
     currSamples = 0;
     phase += 1;
     currPower = iniPower;
@@ -172,7 +172,7 @@ void Scene::dynamicTestUpdateBox(float time) {
     "boxes","cylinders","mixed","spheres", "spheres_blobby"
   };
 
-  if(currSamples>3 && delta > 120.0/1000){
+  if(currSamples>5 && delta > 200.0/1000){
     currSamples = 0;
     phase += 1;
     currPower = iniPower;
@@ -256,7 +256,7 @@ void Scene::dynamicTestUpdatePhysics(float time)
         node->sdp.combOp =
             static_cast<int>(CombinationOp::Union) + 2;
         node->sdp.smoothness = 0.04f;
-        node->gp.mat = 4;
+        node->gp.mat = 0;
 
         node->pyp.physicsActive = true;
         node->pyp.prev_position = node->gp.position;

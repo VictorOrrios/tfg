@@ -25,7 +25,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_BOX 2
 #define TEST_PHYSICS 3
 
-#define CURRENT_TEST TEST_BOX
+#define CURRENT_TEST TEST_PHYSICS
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
@@ -35,7 +35,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define ABLATION_LOD 4                  // Only 1 clipmap level
 #define ABLATION_INCREMENTAL_UPDATES 5  // Turns every update into a complete dense update
 #define ABLATION_SPHERE_TRACING 6       // Tracing is done via sphere tracing
-#define ABLATION_SMOOTH_NORMALS 7       // Turns on smooth normals
+#define ABLATION_SMOOTH_NORMALS 7       // Turns off smooth normals
 
 #define CURRENT_ABLATION ABLATION_NONE
 
@@ -332,9 +332,9 @@ struct LightinParams{
   // analyticSmoothNormal (Smooth normals WIP) returns a near constant normal on
   // NVIDIA, which flattens all shading. Off by default until that is fixed.
 #if CURRENT_ABLATION == ABLATION_SMOOTH_NORMALS
-  int    smoothNormals    = 1;
-#else
   int    smoothNormals    = 0;
+#else
+  int    smoothNormals    = 1;
 #endif
 };
 
@@ -351,11 +351,17 @@ struct PhysicsParams{
   float3 gravity = float3(0.0f,-9.8f,0.0f);
 };
 
+struct ASParams{
+  uint brickBlasLo = 0; // BLAS address
+  uint brickBlasHi = 0;
+};
+
 struct PushConstant{
   float time;
   DebugParams debug;
   LightinParams lp;
   PhysicsParams pyp;
+  ASParams asp;
   int numObjects;
   int numDynamicObjects;
   uint frameCount = 0;

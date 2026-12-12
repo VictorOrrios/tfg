@@ -4,6 +4,10 @@
 
 #define INSERTION_SORT_THRESHOLD 32
 
+#if MAX_SCENE_OBJECTS > (1<<24)
+#error "radixSort assumes object indices fit in 16 bits"
+#endif
+
 void insertionSort(inout uint list[], uint count) {
   for (uint i = 2; i <= count; ++i) {
     uint key = list[i];
@@ -27,7 +31,7 @@ void radixSort(inout uint list[]) {
   uint temp[NEAR_OBJECT_LIST_SIZE]; // scratch
   uint histogram[256];
 
-  // 4 pases: 8, 16, 24 y 32 bits.
+  // 3 pases: 8, 16, 24 bits
   for (uint shift = 0; shift < 24; shift += 8) {
     // Init histogram to 0
     for (uint i = 0; i < 256; ++i)

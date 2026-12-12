@@ -4,6 +4,10 @@
 #include "utils/sdf.slang"          // SDF functions, operations and primitives
 #include "utils/descriptors.slang"  // External memory definitions
 
+uint64_t brickBlasAddress() {
+  return (uint64_t(pushConst.asp.brickBlasHi) << 32) | uint64_t(pushConst.asp.brickBlasLo);
+}
+
 int allocPointer() {
   int index;
   InterlockedAdd(counters[int(Counters::allocCounter)], 1, index);
@@ -38,6 +42,7 @@ void updateInstance(int instIdx, int3 id, int level) {
   instancesBrick[instIdx].mask = 0xFF;
   instancesBrick[instIdx].transform = createTransform(id, level);
   instancesBrick[instIdx].instanceCustomIndex = level;
+  instancesBrick[instIdx].blasAddress = brickBlasAddress();
 }
 
 void maskInstance(int instIdx) { instancesBrick[instIdx].mask = 0x00; }

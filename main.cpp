@@ -1448,6 +1448,10 @@ public:
         VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR,
       scratch);
     m_alloc.destroyBuffer(scratch);
+
+    m_pushConst.asp.brickBlasLo = uint32_t(m_bLas.address);
+    m_pushConst.asp.brickBlasHi = uint32_t(m_bLas.address >> 32);
+
     NVVK_DBG_NAME(m_bLas.accel);
   }
 
@@ -1589,6 +1593,8 @@ public:
                          0, 1, &inBarrier, 0, nullptr, 0, nullptr);
 
     const uint32_t count = CLIPMAP_LEVELS + 1;
+    const uint32_t liveObjects = static_cast<uint32_t>(
+            std::min<int>(m_pushConst.numObjects, MAX_SCENE_OBJECTS));
 
     // Necesitamos almacenamiento estable para todos los structs que se pasan
     // por puntero
