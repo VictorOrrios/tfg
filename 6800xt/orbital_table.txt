@@ -1,0 +1,20 @@
+\begin{table*}[t]
+\centering
+\caption{Average execution time per phase and scene (ms).}
+\label{tab:average_timings}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\textbf{Scene} & \textbf{menger} & \textbf{reef} & \textbf{village} & \textbf{cathedral} & \textbf{city} \\
+\midrule
+\textbf{Frame} & 3.911 & 6.392 & 2.217 & 2.647 & 33.879 \\
+\textbf{Generation} & 1.383 & 2.578 & 0.716 & 0.600 & 29.357 \\
+\quad Update Object instances & 0.070 & 0.071 & 0.032 & 0.038 & 0.129 \\
+\quad Object AS update & 0.181 & 0.223 & 0.078 & 0.077 & 0.926 \\
+\quad Build jobs & 0.569 & 1.096 & 0.366 & 0.251 & 7.094 \\
+\quad Brick jobs & 0.425 & 1.047 & 0.172 & 0.155 & 20.918 \\
+\quad Brick AS update & 0.140 & 0.142 & 0.069 & 0.079 & 0.292 \\
+\textbf{Tracing} & 1.790 & 2.936 & 1.028 & 1.105 & 3.824 \\
+\textbf{Lighting} & 0.710 & 0.848 & 0.446 & 0.918 & 0.656 \\
+\bottomrule
+\end{tabular*}
+\end{table*}

@@ -11,6 +11,7 @@
 #include "../shaders/shaderio.h"
 #include <nvvk/profiler_vk.hpp>
 #include "ImGuizmo.h"
+#include <nvgui/camera.hpp>
 
 static constexpr const char * PrimTypeNames[] = {
     "Empty", "Box", "Sphere", "Torus", "Snowman", "Plane", "Cylinder", "Cone"
@@ -119,6 +120,7 @@ public:
 
   Scene();
   void linkProfiler(nvutils::ProfilerManager* p){ m_profiler=p; }
+  void linkCameraManip(nvutils::CameraManipulator* c){ m_cameraManip=c; }
 
   void draw();
   void drawGuizmo(ImVec2 viewportPos, ImVec2 viewportSize, glm::mat4 cameraView, glm::mat4 cameraProjection);
@@ -130,6 +132,7 @@ public:
   void dynamicTestUpdateChess(float time);
   void dynamicTestUpdateBox(float time);
   void dynamicTestUpdatePhysics(float time);
+  void dynamicTestUpdateOrbital(float time);
   void setSceneObjects(int preset, int numOfParticles);
   void animateParticlesChess(float time, int numObjects);
   void animateParticlesBox(float time);
@@ -212,6 +215,7 @@ private:
   float m_lastUserAction = -1.0;
   bool m_ignoreNextDynamicUpdate = false;
   nvutils::ProfilerManager* m_profiler;
+  nvutils::CameraManipulator* m_cameraManip;
 
   glm::vec3 m_gravity = glm::vec3(0.0f,-9.8f,0.0f);
 };

@@ -24,8 +24,9 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_CHESS 1
 #define TEST_BOX 2
 #define TEST_PHYSICS 3
+#define TEST_ORBITAL_SCENES 4
 
-#define CURRENT_TEST TEST_BOX
+#define CURRENT_TEST TEST_ORBITAL_SCENES
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
@@ -37,7 +38,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define ABLATION_SPHERE_TRACING 6       // Tracing is done via sphere tracing
 #define ABLATION_SMOOTH_NORMALS 7       // Turns off smooth normals
 
-#define CURRENT_ABLATION ABLATION_SMOOTH_NORMALS
+#define CURRENT_ABLATION ABLATION_NONE
 
 // Dispatch group counts
 #define WORKGROUP_SIZE_1D 64
@@ -398,7 +399,9 @@ struct SceneObject{
   float morph;
   uint mat;
   bool physicsActive;
-  uint _pad;
+  uint physicsIndex;
+  uint _pad1;
+  uint _pad2;
 };
 CHECK_STRUCT_ALIGNMENT(SceneObject)
 

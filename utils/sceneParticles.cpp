@@ -1,7 +1,9 @@
 
 #include "glm/exponential.hpp"
+#include "glm/ext/scalar_constants.hpp"
 #include "glm/ext/vector_float3.hpp"
 #include "glm/trigonometric.hpp"
+#include "nvgui/camera.hpp"
 #include "nvutils/logger.hpp"
 #include "scene.hpp"
 #include "rng.hpp"
@@ -13,6 +15,7 @@
 #include <string>
 #include <iostream>
 #include <fstream>
+#include <vector>
 using namespace std;
 
 static float frac(float x) { return x - floorf(x); }
@@ -66,6 +69,7 @@ glm::vec3 particlePosition(int index, float time, float speed,
 
 void Scene::doTest(float time){
   switch (CURRENT_TEST) {
+    default:
     case TEST_NONE:{
       // Nothing
       break;
@@ -80,6 +84,10 @@ void Scene::doTest(float time){
     }
     case TEST_PHYSICS:{
       dynamicTestUpdatePhysics(time);
+      break;
+    }
+    case TEST_ORBITAL_SCENES:{
+      dynamicTestUpdateOrbital(time);
       break;
     }
   }
@@ -269,6 +277,74 @@ void Scene::dynamicTestUpdatePhysics(float time)
     m_root.insert(m_root.end(), particles.begin(), particles.end());
 
     setupDone = true;
+}
+
+void Scene::dynamicTestUpdateOrbital(float time){
+  struct orbitalScene  {
+    std::string saveFile;
+    std::string name;
+    glm::vec3 offset;
+    float eyeLevel;
+  };
+
+  const std::vector<orbitalScene> scenes = {
+    {"menger_engine.json","menger",{3,3,3},1.0},
+    {"reef_engine.json","reef",{2,2,2},0.0},
+    {"village_engine.json","village",{2,2,2},1.0},
+    {"cathedral_engine.json","cathedral",{2,2,2},1.0},
+    {"city_engine.json","city",{5,5,5},2.0},
+  };
+
+  const int numWarmUpFrames = 50;
+  const float animSpeed = 1/5.0;
+  const int numSnapShots = 10;
+
+  static int currentScene = 0;
+  static int currentWarmUpFrames = 0;
+  static int currentSnapshot = 0;
+  static float timeAtAnimStart = 0.0;
+
+  std::string name = "test_orbital_abalation_"+std::to_string(CURRENT_ABLATION)+".txt";
+  static ofstream output(name);
+
+  if(currentScene>=scenes.size()) return;
+
+  if(currentWarmUpFrames<numWarmUpFrames){
+    if(currentWarmUpFrames == 0){
+      loadFromFile(scenes[currentScene].saveFile);
+    }
+
+    if(currentWarmUpFrames == numWarmUpFrames-1){
+      timeAtAnimStart=time;
+    }
+
+    currentWarmUpFrames++;
+  }else{
+    float delta = (time-timeAtAnimStart)*animSpeed;
+    float norm = (delta/1.0);
+
+    float x = glm::cos(2.0f*glm::pi<float>()*norm);
+    float z = glm::sin(2.0f*glm::pi<float>()*norm);
+    auto camera = nvgui::GetCameras()[0];
+    camera.eye = scenes[currentScene].offset*glm::vec3(x,1,z);
+    camera.ctr.y = scenes[currentScene].eyeLevel;
+    m_cameraManip->setCamera(camera);
+
+    if(norm>1.0){
+      float normC = norm-1.0;
+      if(float(currentSnapshot)/numSnapShots<norm-1.0){
+        recordSnapshot(output, scenes[currentScene].name, 0);
+        currentSnapshot++;
+      }
+    }
+
+    if(norm>2.0){
+      currentWarmUpFrames=0;
+      currentSnapshot=0;
+      currentScene++;
+    }
+  }
+
 }
 
 void Scene::recordSnapshot(std::ofstream& output, std::string phase, int numObjects){

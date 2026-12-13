@@ -224,6 +224,7 @@ public:
     m_graphicsTimeline = m_info.profilerManager->createTimeline({"Graphics"});
     m_profilerGpuTimer.init(m_graphicsTimeline, app->getDevice(), app->getPhysicalDevice(), app->getQueue(0).familyIndex, true);
     m_scene.linkProfiler(m_info.profilerManager);
+    m_scene.linkCameraManip(m_cameraManip.get());
   }
 
   void destroyPipeline(Pipeline* p){
@@ -914,7 +915,7 @@ public:
       m_rebuildTlas = false;
     }else{
       // Empty timer so it doesn't break the profiler config
-      const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Accel struct update");
+      const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Brick AS update");
     }
 
     // Post generation submit updates

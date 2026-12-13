@@ -734,22 +734,34 @@ void constraintMain(uint3 threadIdx : SV_DispatchThreadID)
 
   //uint32_t[NEAR_OBJECT_LIST_SIZE] nolList = objASQuery(dyn.position.xyz,CLIPMAP_LEVELS-1);
   //const int size = nolList[0];
-  int phyIndex = 0;
+
+  /*
+  float3 p = dyn.position.xyz;
+  int level = getLevelOfPoint(p);
+  const float brick_size = BRICK_SIZES[level];
+  float3 pBrickNorm = p/brick_size;
+  int3 brickId = int3(floor(pBrickNorm));
+  int3 brickIndex = id2index(brickId);
+  int3 clipIndex = brickIdx2clipIdx(brickIndex, level);
+  int clipPointer = clipMap[clipIndex] & NOT_DIRTY_BIT;
+  int3 nolIndex = pointer2nearObejctListIdx(clipPointer);
+  int nolSize = nearObjectListAtlas[nolIndex];
+  */
+
   if(dyn.type == PrimType::Sphere){
     /*
-    for (int i = 1; i < size; i++) {
-      int objIdx = nolList[i];
-      if(phyIndex == dObjIdx){
-        phyIndex++;
-        continue;
-      }
+    for (int i = 1; i < nolSize; i++) {
+      nolIndex.z = i;
+      int objIdx = nearObjectListAtlas[nolIndex];
       SceneObject params = objects[objIdx];
+      uint phyIndex = params.physicsIndex;
       if(!params.physicsActive) continue;
+      if(phyIndex == dObjIdx) continue;
+
       if(dynamic_objects[phyIndex].type == PrimType::Sphere)
         solve_SS_BodyCollissionConstrain(dyn,dynamic_objects[phyIndex],bodyColissionCompliance);
       else
         solve_SB_BodyCollissionConstrain(dyn,dynamic_objects[phyIndex],bodyColissionCompliance,true);
-      phyIndex++;
     }
     */
 
