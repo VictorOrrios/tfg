@@ -98,65 +98,75 @@ void Scene::dynamicTestUpdateChess(float time) {
   float delta = time - timeLast;
   timeLast = time;
 
-  std::string name = "test_chess_abalation_"+std::to_string(CURRENT_ABLATION)+".txt";
+  std::string name =
+      "test_chess_abalation_" + std::to_string(CURRENT_ABLATION) + ".txt";
   static ofstream output(name);
 
   static int phase = -1;
   static int maxPhase = 4;
 
-  static int iniPower = 4;
-  static int maxPower = 16;
-  static int currPower = maxPower;
+  static const int sampleSizes[] = {
+      16,  24,   32,   48,   64,   96,   128,  192,  256,   384,   512,
+      768, 1024, 1536, 2048, 3072, 4096, 6144, 8192, 16384, 32768, 65536};
+
+  static const int numSizes = sizeof(sampleSizes) / sizeof(sampleSizes[0]);
+
+  static int currIndex = numSizes - 1;
   static int maxSamples = 140;
-  static int currSamples = maxSamples+1;
+  static int currSamples = maxSamples + 1;
 
-  const std::string phases []= {
-    "boxes","cylinders","mixed","spheres", "spheres_blobby"
-  };
+  const std::string phases[] = {"boxes", "cylinders", "mixed", "spheres",
+                                "spheres_blobby"};
 
-  if(currSamples>5 && delta > 200.0/1000){
+  // Skip phase if time threshold exceeded
+  if (currSamples > 5 && delta > 200.0 / 1000) {
     currSamples = 0;
     phase += 1;
-    currPower = iniPower;
-    setSceneObjects(phase,1<<currPower);
-    LOGI("SKIPPING PHASE, TIME THRESHOLD EXECED\n");
+    currIndex = 0;
+
+    setSceneObjects(phase, sampleSizes[currIndex]);
+
+    LOGI("SKIPPING PHASE, TIME THRESHOLD EXCEEDED\n");
     return;
   }
 
   // If ended
-  if(phase>maxPhase) return;
-  if(time<1.0) return;
+  if (phase > maxPhase)
+    return;
+  if (time < 1.0)
+    return;
 
-  if(currSamples >= maxSamples){
+  if (currSamples >= maxSamples) {
     // Record test
-    if(phase>=0){
-      recordSnapshot(output,phases[phase],1<<currPower);
+    if (phase >= 0) {
+      recordSnapshot(output, phases[phase], sampleSizes[currIndex]);
     }
 
-    // Advance power
-    currPower++;
+    // Advance sample size
+    currIndex++;
     currSamples = 0;
 
     // Advance phase
-    if(currPower>maxPower){
-      phase += 1;
-      currPower = iniPower;
+    if (currIndex >= numSizes) {
+      phase++;
+      currIndex = 0;
 
-      if(phase>maxPhase){
+      if (phase > maxPhase) {
         LOGI("TEST DONE");
         output.close();
+        return;
       }
     }
 
     // Update scene
-    setSceneObjects(phase,1<<currPower);
+    setSceneObjects(phase, sampleSizes[currIndex]);
 
-  }else{
+  } else {
     // Record sample
     currSamples++;
   }
 
-  animateParticlesChess(time+10.0,1<<currPower);
+  animateParticlesChess(time + 10.0, sampleSizes[currIndex]);
 }
 
 void Scene::dynamicTestUpdateBox(float time) {
@@ -164,65 +174,75 @@ void Scene::dynamicTestUpdateBox(float time) {
   float delta = time - timeLast;
   timeLast = time;
 
-  std::string name = "test_bbox_abalation_"+std::to_string(CURRENT_ABLATION)+".txt";
+  std::string name =
+      "test_bbox_abalation_" + std::to_string(CURRENT_ABLATION) + ".txt";
   static ofstream output(name);
 
   static int phase = -1;
   static int maxPhase = 4;
 
-  static int iniPower = 4;
-  static int maxPower = 16;
-  static int currPower = maxPower;
+  static const int sampleSizes[] = {
+      16,  24,   32,   48,   64,   96,   128,  192,  256,   384,   512,
+      768, 1024, 1536, 2048, 3072, 4096, 6144, 8192, 16384, 32768, 65536};
+
+  static const int numSizes = sizeof(sampleSizes) / sizeof(sampleSizes[0]);
+
+  static int currIndex = numSizes - 1;
   static int maxSamples = 140;
-  static int currSamples = maxSamples+1;
+  static int currSamples = maxSamples + 1;
 
-  const std::string phases []= {
-    "boxes","cylinders","mixed","spheres", "spheres_blobby"
-  };
+  const std::string phases[] = {"boxes", "cylinders", "mixed", "spheres",
+                                "spheres_blobby"};
 
-  if(currSamples>5 && delta > 200.0/1000){
+  // Skip phase if time threshold exceeded
+  if (currSamples > 5 && delta > 200.0 / 1000) {
     currSamples = 0;
     phase += 1;
-    currPower = iniPower;
-    setSceneObjects(phase,1<<currPower);
-    LOGI("SKIPPING PHASE, TIME THRESHOLD EXECED\n");
+    currIndex = 0;
+
+    setSceneObjects(phase, sampleSizes[currIndex]);
+
+    LOGI("SKIPPING PHASE, TIME THRESHOLD EXCEEDED\n");
     return;
   }
 
   // If ended
-  if(phase>maxPhase) return;
-  if(time<1.0) return;
+  if (phase > maxPhase)
+    return;
+  if (time < 1.0)
+    return;
 
-  if(currSamples >= maxSamples){
+  if (currSamples >= maxSamples) {
     // Record test
-    if(phase>=0){
-      recordSnapshot(output,phases[phase],1<<currPower);
+    if (phase >= 0) {
+      recordSnapshot(output, phases[phase], sampleSizes[currIndex]);
     }
 
-    // Advance power
-    currPower++;
+    // Advance sample size
+    currIndex++;
     currSamples = 0;
 
     // Advance phase
-    if(currPower>maxPower){
-      phase += 1;
-      currPower = iniPower;
+    if (currIndex >= numSizes) {
+      phase++;
+      currIndex = 0;
 
-      if(phase>maxPhase){
+      if (phase > maxPhase) {
         LOGI("TEST DONE");
         output.close();
+        return;
       }
     }
 
     // Update scene
-    setSceneObjects(phase,1<<currPower);
+    setSceneObjects(phase, sampleSizes[currIndex]);
 
-  }else{
+  } else {
     // Record sample
     currSamples++;
   }
 
-  animateParticlesBox(time+10.0);
+  animateParticlesBox(time + 10.0);
 }
 
 void Scene::dynamicTestUpdatePhysics(float time)
