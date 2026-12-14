@@ -40,6 +40,13 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 
+plt.rcParams.update({
+    "text.usetex": False,
+    "font.family": "serif",
+    "font.serif": ["cmr10"],
+    "mathtext.fontset": "cm",
+})
+
 ABLATION_NAMES = [
     "Full pipeline",
     "No near object list",
@@ -249,8 +256,12 @@ def create_plot(
     fig, ax = plt.subplots(figsize=(9, 6))
 
     ablation_ids = sorted({int(record["ablation"]) for record in scene_records})
+    plot_order = [a for a in ablation_ids if a != 0]
 
-    for ablation in ablation_ids:
+    if 0 in ablation_ids:
+        plot_order.append(0)
+
+    for ablation in plot_order:
         ablation_records = [
             record for record in scene_records if int(record["ablation"]) == ablation
         ]
@@ -262,7 +273,7 @@ def create_plot(
         ax.plot(
             x_values,
             y_values,
-            marker="o",
+            marker="D" if ablation == 0 else "o",
             linewidth=1.8,
             markersize=5,
             label=(

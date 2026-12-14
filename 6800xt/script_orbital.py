@@ -106,7 +106,7 @@ def generate_latex(measurements):
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Average execution time per phase and scene (ms).}",
+        r"\caption{Average execution time per frame section and scene (ms).}",
         r"\label{tab:average_timings}",
         rf"\begin{{tabular*}}{{\textwidth}}{{@{{\extracolsep{{\fill}}}}{columns}@{{}}}}",
         r"\toprule",

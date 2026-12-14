@@ -26,7 +26,7 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_PHYSICS 3
 #define TEST_ORBITAL_SCENES 4
 
-#define CURRENT_TEST TEST_ORBITAL_SCENES
+#define CURRENT_TEST TEST_NONE
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
