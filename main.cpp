@@ -276,7 +276,6 @@ public:
 
     m_alloc.destroyAcceleration(m_bLas);
     m_alloc.destroyAcceleration(m_tLasBrick);
-    for(auto& tlas: m_tLasObj) m_alloc.destroyAcceleration(tlas);
 
     m_alloc.destroyBuffer(m_sceneInfoB);
     m_alloc.destroyBuffer(m_sceneAabbB);
@@ -302,8 +301,6 @@ public:
 
     m_alloc.destroyBuffer(m_tLasBricksB);
     m_alloc.destroyBuffer(m_instancesBrick);
-    for(auto& tlasB: m_tLasObjB) m_alloc.destroyBuffer(tlasB);
-    for(auto& instanceB: m_instancesObj) m_alloc.destroyBuffer(instanceB);
     m_alloc.destroyBuffer(m_bLasB);
     m_alloc.destroyBuffer(m_sbtB);
 
@@ -791,33 +788,6 @@ public:
                                     VK_IMAGE_LAYOUT_GENERAL});
   }
 
-  void updateObjInstances(VkCommandBuffer cmd){
-    const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Update Object instances");
-
-    // Bind pipeline
-    bindComputePipeline(cmd,&m_objASupdatePipeline);
-    // Dispatch
-    const uint32_t numGroups = (MAX_SCENE_OBJECTS + 7) / 8;
-    vkCmdDispatch(cmd, numGroups, 1, CLIPMAP_LEVELS + 1);
-
-    // End barrier
-    VkMemoryBarrier2 barrier{
-      .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
-      .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-      .srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT,
-      .dstStageMask = VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
-      .dstAccessMask = VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR
-    };
-
-    VkDependencyInfo dependencyInfo{
-      .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
-      .memoryBarrierCount = 1,
-      .pMemoryBarriers = &barrier
-    };
-
-    vkCmdPipelineBarrier2(cmd, &dependencyInfo);
-  }
-
   void executeBuildJobs(VkCommandBuffer cmd){
     NVVK_DBG_SCOPE(cmd);
     const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Build jobs");
@@ -890,8 +860,6 @@ public:
       m_scene.m_needsRefresh = false;
     }else{
       // Empty timers so it doesn't break the profiler config
-      { const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Update Object instances"); }
-      { const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Object AS update"); }
       { const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Build jobs"); }
       { const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Brick jobs"); }
     }
@@ -939,8 +907,7 @@ public:
     }
     */
     if(NEAR_OBJECT_LIST_SIZE>0){
-      updateObjInstances(cmd);
-      updateObjTLAS(cmd, true);
+      // TODO
     }
 
     executeBuildJobs(cmd);
@@ -1483,35 +1450,6 @@ public:
     NVVK_DBG_NAME(m_tLasBrick.accel);
   }
 
-  void createObjTLAS(){
-    SCOPED_TIMER(__FUNCTION__);
-
-    for(int i = 0; i<CLIPMAP_LEVELS+1; i++){
-      m_alloc.destroyAcceleration(m_tLasObj[i]);
-
-      nvvk::AccelerationStructureGeometryInfo geoInfo{};
-      VkAccelerationStructureGeometryInstancesDataKHR geometryInstances{
-        .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_INSTANCES_DATA_KHR,
-        .data = {.deviceAddress = m_instancesObj[i].address}
-      };
-      geoInfo.geometry = {.sType        = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR,
-                          .geometryType = VK_GEOMETRY_TYPE_INSTANCES_KHR,
-                          .geometry     = {.instances = geometryInstances}};
-      geoInfo.rangeInfo = {.primitiveCount = static_cast<uint32_t>(MAX_SCENE_OBJECTS)};
-
-
-      createAccelerationStructure(
-        VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR,
-        m_tLasObj[i],
-        geoInfo,
-        VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR |
-        VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR,
-        m_tLasObjB[i]
-      );
-      NVVK_DBG_NAME(m_tLasObj[i].accel);
-    }
-  }
-
   void updateBrickTLAS(VkCommandBuffer cmd, bool rebuild){
     const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Brick AS update");
 
@@ -1577,107 +1515,6 @@ public:
       0, nullptr);
   }
 
-  void updateObjTLAS(VkCommandBuffer cmd, bool rebuild) {
-    const auto profiledSection =
-        m_profilerGpuTimer.cmdFrameSection(cmd, "Object AS update");
-
-    VkMemoryBarrier inBarrier{
-        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
-        .srcAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR,
-        .dstAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR};
-
-    vkCmdPipelineBarrier(cmd,
-                         VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR |
-                             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT |
-                             VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT,
-                         VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
-                         0, 1, &inBarrier, 0, nullptr, 0, nullptr);
-
-    const uint32_t count = CLIPMAP_LEVELS + 1;
-    const uint32_t liveObjects = static_cast<uint32_t>(
-            std::min<int>(m_pushConst.numObjects, MAX_SCENE_OBJECTS));
-
-    // Necesitamos almacenamiento estable para todos los structs que se pasan
-    // por puntero
-    std::vector<VkAccelerationStructureGeometryInstancesDataKHR> instancesData(
-        count);
-    std::vector<VkAccelerationStructureGeometryKHR> geometries(count);
-    std::vector<VkAccelerationStructureBuildRangeInfoKHR> rangeInfos(count);
-    std::vector<VkAccelerationStructureBuildGeometryInfoKHR> buildInfos(count);
-    std::vector<VkAccelerationStructureBuildRangeInfoKHR *> pRangeInfos(count);
-
-    for (uint32_t i = 0; i < count; ++i) {
-      instancesData[i] = VkAccelerationStructureGeometryInstancesDataKHR{
-          .sType =
-              VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_INSTANCES_DATA_KHR,
-          .data = {.deviceAddress = m_instancesObj[i].address}};
-
-      geometries[i] = VkAccelerationStructureGeometryKHR{
-          .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR,
-          .geometryType = VK_GEOMETRY_TYPE_INSTANCES_KHR,
-          .geometry = {.instances = instancesData[i]}};
-
-      rangeInfos[i] = VkAccelerationStructureBuildRangeInfoKHR{
-          .primitiveCount = MAX_SCENE_OBJECTS};
-
-      buildInfos[i] = VkAccelerationStructureBuildGeometryInfoKHR{
-          .sType =
-              VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
-          .type = VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR,
-          .flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR |
-                   VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR,
-          .mode = rebuild ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR
-                          : VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR,
-          .srcAccelerationStructure =
-              rebuild ? VK_NULL_HANDLE : m_tLasObj[i].accel,
-          .dstAccelerationStructure = m_tLasObj[i].accel,
-          .geometryCount = 1,
-          .pGeometries = &geometries[i],
-          .scratchData = {.deviceAddress = m_tLasObjB[i].address}};
-
-      pRangeInfos[i] = &rangeInfos[i];
-    }
-
-    vkCmdBuildAccelerationStructuresKHR(cmd, count, buildInfos.data(),
-                                        pRangeInfos.data());
-
-    VkMemoryBarrier outBarrier{
-        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
-        .srcAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR,
-        .dstAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR};
-
-    vkCmdPipelineBarrier(cmd,
-                         VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
-                         VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR |
-                             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT |
-                             VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT,
-                         0, 1, &outBarrier, 0, nullptr, 0, nullptr);
-  }
-
-  void createObjInstanceB(){
-
-    const int instanceCount = MAX_SCENE_OBJECTS;
-    std::vector<VkAccelerationStructureInstanceKHR> tlasInstances;
-    for(int i = 0; i < instanceCount; i++) {
-        VkAccelerationStructureInstanceKHR ray_inst{};
-        ray_inst.transform = nvvk::toTransformMatrixKHR(glm::mat4(1.0f));
-        ray_inst.accelerationStructureReference = m_bLas.address;
-        ray_inst.instanceCustomIndex = i;
-        ray_inst.mask = 0x00;
-        ray_inst.instanceShaderBindingTableRecordOffset = 0;
-        ray_inst.flags = 0;
-        tlasInstances.push_back(ray_inst);
-    }
-
-    VkCommandBuffer cmd = m_app->createTempCmdBuffer();
-    for(int i = 0; i<CLIPMAP_LEVELS+1; i++){
-      m_stagingUploader.appendBuffer(m_instancesObj[i], 0, std::span(tlasInstances));
-    }
-    m_stagingUploader.cmdUploadAppended(cmd);
-    m_app->submitAndWaitTempCmdBuffer(cmd);
-
-  }
-
   void createBrickInstanceB(){
     const int instanceCount = shaderio::NUM_BRICKS_IN_ATLAS;
     std::vector<VkAccelerationStructureInstanceKHR> tlasInstances;
@@ -1705,11 +1542,6 @@ public:
 
     createBrickInstanceB();
     createBrickTLAS();
-
-    if(NEAR_OBJECT_LIST_SIZE>0){
-      createObjInstanceB();
-      createObjTLAS();
-    }
   }
 
   void updateSceneObjects(VkCommandBuffer cmd){
@@ -1927,18 +1759,6 @@ public:
                                       ));
       NVVK_DBG_NAME(m_instancesBrick.buffer);
 
-      const int instanceObjCount = MAX_SCENE_OBJECTS;
-      for(int i = 0; i<CLIPMAP_LEVELS+1; i++){
-        NVVK_CHECK(m_alloc.createBuffer(m_instancesObj[i],
-                                      instanceObjCount*sizeof(VkAccelerationStructureInstanceKHR),
-                                      VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
-                                          | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
-                                          | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR
-                                          | VK_BUFFER_USAGE_TRANSFER_DST_BIT
-                                        ));
-        NVVK_DBG_NAME(m_instancesObj[i].buffer);
-      }
-
       // ------------------
       // Job queues
       // ------------------
@@ -2093,11 +1913,6 @@ public:
 
     writeContainer.append(m_descPack.makeWrite(shaderio::BindingPoints::tLasBrick), m_tLasBrick);
     writeContainer.append(m_descPack.makeWrite(shaderio::BindingPoints::instancesBrick), m_instancesBrick.buffer);
-
-    for(int i = 0; i<CLIPMAP_LEVELS+1; i++){
-      writeContainer.append(m_descPack.makeWrite(shaderio::BindingPoints::tLasObj,0,i,1), m_tLasObj[i]);
-      writeContainer.append(m_descPack.makeWrite(shaderio::BindingPoints::instancesObj,0,i,1), m_instancesObj[i].buffer);
-    }
 
     writeContainer.append(m_descPack.makeWrite(shaderio::BindingPoints::clipMap), m_clipMap.descriptor);
     writeContainer.append(m_descPack.makeWrite(shaderio::BindingPoints::brickAtlas), m_brickAtlas.descriptor);
@@ -2454,9 +2269,6 @@ private:
   nvvk::AccelerationStructure   m_tLasBrick{};        // Top-level acceleration structure for bricks
   nvvk::Buffer                  m_tLasBricksB{};      // Top-level acceleration structures scratch buffer for bricks
   nvvk::Buffer                  m_instancesBrick{};   // Instances buffer for bricks
-  nvvk::AccelerationStructure   m_tLasObj [CLIPMAP_LEVELS + 1];       // Top-level acceleration structure for bricks
-  nvvk::Buffer                  m_tLasObjB [CLIPMAP_LEVELS + 1];      // Top-level acceleration structures scratch buffer for bricks
-  nvvk::Buffer                  m_instancesObj [CLIPMAP_LEVELS + 1];  // Instances buffer for bricks
   nvvk::AccelerationStructure   m_bLas{};             // Bottom-level acceleration structure
   nvvk::Buffer                  m_bLasB{};            // Bottom-level acceleration structures buffer
 
