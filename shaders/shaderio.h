@@ -25,8 +25,9 @@ NAMESPACE_SHADERIO_BEGIN()
 #define TEST_BOX 2
 #define TEST_PHYSICS 3
 #define TEST_ORBITAL_SCENES 4
+#define TEST_ULTRA_EXTENSE 5
 
-#define CURRENT_TEST TEST_CHESS
+#define CURRENT_TEST TEST_ULTRA_EXTENSE
 
 // Ablation settings
 #define ABLATION_NONE 0                 // Optimal behaviour
@@ -65,6 +66,11 @@ const static int NUM_BRICKS_IN_ATLAS = BRICK_PER_ATLAS_AXIS*BRICK_PER_ATLAS_AXIS
     #define BRICK_SIZE          8
     #define CLIPMAP_LEVELS      1
     #define L0_AXIS_WORLD_SIZE  (30.0+10.0)*2.0
+  #elif CURRENT_TEST == TEST_ULTRA_EXTENSE
+    #define NUM_BRICKS_PER_AXIS 200
+    #define BRICK_SIZE          8
+    #define CLIPMAP_LEVELS      1
+    #define L0_AXIS_WORLD_SIZE  200.0
   #else
     #define NUM_BRICKS_PER_AXIS 200
     #define BRICK_SIZE          8

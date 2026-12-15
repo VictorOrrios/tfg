@@ -133,9 +133,10 @@ public:
   void dynamicTestUpdateBox(float time);
   void dynamicTestUpdatePhysics(float time);
   void dynamicTestUpdateOrbital(float time);
+  void dynamicTestUpdateUltraExtense(float time);
   void setSceneObjects(int preset, int numOfParticles);
   void animateParticlesChess(float time, int numObjects);
-  void animateParticlesBox(float time);
+  void animateParticlesBox(float time, glm::vec3 domainMin, glm::vec3 domainMax);
   void recordSnapshot(std::ofstream& output, std::string phase, int numObjects);
 
   void userAction(glm::vec3 pos, glm::vec3 dir, float dts);

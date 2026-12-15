@@ -2648,6 +2648,11 @@ int main(int argc, char** argv)
       camera.ctr = glm::vec3(0.0f, 0.0f, 0.0f);
       break;
     }
+    case TEST_ULTRA_EXTENSE:{
+      camera.eye = glm::vec3(0.f, 0.f, 0.0f);
+      camera.ctr = glm::vec3(0.0f, 0.0f, 1.0f);
+      break;
+    }
   }
 
   // Set this as the home camera

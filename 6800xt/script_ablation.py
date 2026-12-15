@@ -59,7 +59,7 @@ ABLATION_NAMES = [
 ]
 
 FILE_PATTERN = re.compile(
-    r"^test_(bbox|chess)_abalation_(\d+)\.txt$",
+    r"^test_(bbox|chess|ultra_extense)_abalation_(\d+)\.txt$",
     re.IGNORECASE,
 )
 
@@ -379,7 +379,7 @@ def main() -> int:
 
     plots_created = 0
 
-    for scene in ("bbox", "chess"):
+    for scene in ("bbox", "chess", "ultra_extense"):
         for metric in PLOT_METRICS:
             create_plot(averages, scene, metric, args.output_dir)
             if any(
