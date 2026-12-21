@@ -1316,7 +1316,7 @@ public:
     create3DStorageTexture(m_clipMap, extent, format, clearColor);
     NVVK_DBG_NAME(m_clipMap.image);
     size = 4 * extent.width * extent.height * extent.depth;
-    LOGI("Clipmaps size: %i bytes\n",size);
+    LOGI("\nClipmaps size: %f MB\n",size/float(1024*1024));
 
     // Brick atlas
     const int atlas_axis_size = BRICK_PER_ATLAS_AXIS*BRICK_SIZE;
@@ -1327,7 +1327,7 @@ public:
     create3DStorageTextureFixed(m_brickAtlas, extent, format, clearColor);
     NVVK_DBG_NAME(m_brickAtlas.image);
     size = extent.width * extent.height * extent.depth;
-    LOGI("Brick atlas size: %i bytes\n",size);
+    LOGI("\nBrick atlas size: %f MB\n",size/float(1024*1024));
 
     // Material atlas
     if(MAT_PER_BRICK_AXIS > 1){
@@ -1348,6 +1348,8 @@ public:
       clearColor = {.float32={clearValueF,clearValueF,clearValueF,clearValueF}};
       create3DStorageTexture(m_nearObjectsAtlas, extent, format, clearColor);
       NVVK_DBG_NAME(m_nearObjectsAtlas.image);
+      size = extent.width * extent.height * extent.depth;
+      LOGI("\nNOL atlas size: %f MB\n",size/float(1024*1024));
     }
   }
 
@@ -1409,8 +1411,8 @@ public:
     // Make sure the scratch buffer is properly aligned
     VkDeviceSize scratchSize = std::max(asBuildSize.buildScratchSize, asBuildSize.updateScratchSize);
     scratchSize = alignUp(scratchSize, m_asProperties.minAccelerationStructureScratchOffsetAlignment);
-    printf("buildScratchSize = %lu, updateScratchSize = %lu\n",
-           asBuildSize.buildScratchSize, asBuildSize.updateScratchSize);
+    LOGI(" | buildScratchSize = %f, updateScratchSize = %f\n",
+           asBuildSize.buildScratchSize/ (1024.0 * 1024.0), asBuildSize.updateScratchSize/ (1024.0 * 1024.0));
 
 
     // Create the scratch buffer to store the temporary data for the build
