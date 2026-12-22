@@ -20,6 +20,7 @@
 // This is an extension from the proyect template of nvpro_core2
 
 
+#include "nvvk/helpers.hpp"
 #include <cassert>
 #define VMA_IMPLEMENTATION
 
@@ -399,7 +400,6 @@ public:
     }
 
     if(!ImGui::CollapsingHeader("Debug colors")){
-      ImGui::Checkbox("Atlas%", &m_pushConst.debug.brickPercent);
       ImGui::Checkbox("Active", &m_debugActive);
       ImGui::Combo("Mode", &m_debugMode, DebugModes, IM_ARRAYSIZE(DebugModes));
       ImGui::Combo("Palette", &m_pushConst.debug.palette, DebugPalettes, IM_ARRAYSIZE(DebugPalettes));
@@ -414,6 +414,10 @@ public:
         m_rebuildTlas = true;
       }
       ImGui::Text("Loaded objets %i",m_pushConst.numObjects);
+
+      if(ImGui::Button("Screenshot")){
+        m_pushConst.debug.screenshot = true;
+      }
     }
 
     ImGui::End();
@@ -638,6 +642,9 @@ public:
 
     waitForAuxFences();
 
+    if(m_pushConst.debug.screenshot)
+      takeScreenshot();
+
     VkCommandBuffer auxCmd = getAuxCmd();
 
       bufferUpdates(auxCmd);
@@ -660,6 +667,7 @@ public:
 
     m_firstFrame = false;
     m_pushConst.frameCount++;
+    m_pushConst.debug.screenshot = false;
   }
 
   void bindComputePipeline(VkCommandBuffer cmd, Pipeline* pl){
@@ -963,6 +971,44 @@ public:
     // Wait for render target to be done
     nvvk::cmdImageMemoryBarrier(cmd, {m_gBuffers.getColorImage(eImgTonemapped), VK_IMAGE_LAYOUT_GENERAL,
                                       VK_IMAGE_LAYOUT_GENERAL});
+  }
+
+  void takeScreenshot(){
+    std::vector<nvutils::ProfilerTimeline::Snapshot> frameSnapshots;
+    std::vector<nvutils::ProfilerTimeline::Snapshot> asyncSnapshots;
+    m_info.profilerManager->getSnapshots(frameSnapshots, asyncSnapshots);
+
+    LOGI("=====Snapshot times:\n");
+    for(auto& snapshot: frameSnapshots){
+      for(int i = 0; i<snapshot.timerNames.size(); i++){
+        auto& timerName = snapshot.timerNames[i];
+        auto& timerInfo = snapshot.timerInfos[i];
+
+        LOGI("%s: %f\n",timerName.c_str(),timerInfo.gpu.average);
+      }
+    }
+
+    VkImage image, depth;
+    VkDeviceMemory mem1, mem2;
+
+    VkCommandBuffer cmd = m_app->createTempCmdBuffer();
+    nvvk::imageToLinear(cmd, m_app->getDevice(), m_app->getPhysicalDevice(),
+                        m_gBuffers.getColorImage(eImgTonemapped), m_gBuffers.getSize(),
+                        image, mem1, VK_FORMAT_R8G8B8A8_UNORM);
+    nvvk::imageToLinear(cmd, m_app->getDevice(), m_app->getPhysicalDevice(),
+                        m_gBuffers.getColorImage(eImgDepth), m_gBuffers.getSize(),
+                        depth, mem2, VK_FORMAT_R32G32B32A32_SFLOAT);
+    m_app->submitAndWaitTempCmdBuffer(cmd);
+
+    nvvk::saveImageToFile(m_app->getDevice(), image, mem1, m_gBuffers.getSize(), "renderScreenshot.png");
+    nvvk::saveImageToFile(m_app->getDevice(), depth, mem2, m_gBuffers.getSize(), "depthScreenshot.hdr");
+
+    vkUnmapMemory(m_app->getDevice(), mem1);
+    vkUnmapMemory(m_app->getDevice(), mem2);
+    vkFreeMemory(m_app->getDevice(), mem1, nullptr);
+    vkFreeMemory(m_app->getDevice(), mem2, nullptr);
+    vkDestroyImage(m_app->getDevice(), image, nullptr);
+    vkDestroyImage(m_app->getDevice(), depth, nullptr);
   }
 
   void bufferUpdates(VkCommandBuffer cmd){

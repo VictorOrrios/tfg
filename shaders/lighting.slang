@@ -29,18 +29,18 @@ float3 applyFog(in float3  col,   // color of pixel
                 in float   t,     // distance to point
                 in float3  rd,    // camera to point
                 in float3  lig,   // sun direction
-                in float   b)     // fog density  
+                in float   b)     // fog density
 {
   float fogAmount = 1.0 - exp(-t*b);
   float sunAmount = max( dot(rd, lig), 0.0 );
-  /* 
+  /*
   float3 fogColor = lerp( float3(0.5,0.6,0.7), // blue
                           float3(1.0,0.9,0.7), // yellow
                           pow(sunAmount,8.0) );
  */
   float3 fogColor = lerp(
-    pushConst.lp.fogColor, 
-    pushConst.lp.lightColor, 
+    pushConst.lp.fogColor,
+    pushConst.lp.lightColor,
     pow(sunAmount,8.0));
   return lerp( col, fogColor, fogAmount );
 }
@@ -68,7 +68,7 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID)
 
   if(any(fragCoord >= iResolution))
     return;
-  
+
   float4 N_met = normalImage[int2(fragCoord)];
   float4 albedo_alpha = albedoImage[int2(fragCoord)];
   float depth = depthImage[int2(fragCoord)];
@@ -123,7 +123,7 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID)
 
     float3 fr = f_diffuse + f_specular;
 
-    /* 
+    /*
     // Lambert diffuse
     float NdotL = saturate(dot(N, L));
     float3 diffuse = albedo * pushConst.lp.lightColor * NdotL;
@@ -152,10 +152,10 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID)
     float3 color = (direct + indirect);
 
     //finalColor = lerp(color, pushConst.lp.fogColor, fog);
-     
+
     finalColor = applyFog(
-    color, 
-    depth, 
+    color,
+    depth,
     normalize(fragPos),
     pushConst.lp.lightDirView,
     pushConst.lp.fogDensity);
@@ -165,8 +165,8 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID)
     float fog = 1 - exp(-100.0F * pushConst.lp.fogDensity);
     //finalColor = float3(pushConst.lp.fogColor * fog);
     finalColor = applyFog(
-    finalColor, 
-    10000.0, 
+    finalColor,
+    10000.0,
     normalize(fragPos),
     pushConst.lp.lightDirView,
     pushConst.lp.fogDensity);
@@ -191,9 +191,10 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID)
 
   }
 
-  
+
 
   if(debugActive){
+    /*
     if(pushConst.debug.brickPercent && uv.x<=0.01){
       float freeUv = fract(counters[Counters::freeCounter] / float(NUM_BRICKS_IN_ATLAS));
       float allocUv = fract(counters[Counters::allocCounter] / float(NUM_BRICKS_IN_ATLAS));
@@ -204,11 +205,22 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID)
       }else{
         outImage[int2(fragCoord)] = float4(0,0,0,1);
       }
-    }else if(uv.x > 0.98 && 
-      ( pushConst.debug.brickPercent ||
-        pushConst.debug.mode == DebugModes::dmDebug || 
-        pushConst.debug.mode == DebugModes::dmDepth || 
-        pushConst.debug.mode == DebugModes::dmShadow || 
+    }
+    */
+
+    if(all(threadIdx == 0) && pushConst.debug.screenshot){
+      float freeUv = fract(counters[Counters::freeCounter] / float(NUM_BRICKS_IN_ATLAS));
+      float allocUv = fract(counters[Counters::allocCounter] / float(NUM_BRICKS_IN_ATLAS));
+      float diff = counters[Counters::allocCounter] -counters[Counters::freeCounter];
+      float percent = (diff) / float(NUM_BRICKS_IN_ATLAS);
+      printf("===== Brick usage: %i/%i (%f\%)\n",int(diff), NUM_BRICKS_IN_ATLAS,percent);
+    }
+
+    if(uv.x > 0.98 &&
+      (
+        pushConst.debug.mode == DebugModes::dmDebug ||
+        pushConst.debug.mode == DebugModes::dmDepth ||
+        pushConst.debug.mode == DebugModes::dmShadow ||
         pushConst.debug.mode == DebugModes::dmBoundingBox)){
       // Palette visualizer
       if(uv.x - uv.y > 0.99){
@@ -221,11 +233,11 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID)
     }else{
       switch(pushConst.debug.mode){
         default:
-        case DebugModes::dmNone: 
+        case DebugModes::dmNone:
         case DebugModes::dmBoundingBox:
           outImage[int2(fragCoord)] = float4(finalColor, 1.0F); break;
-        case DebugModes::dmDebug: 
-        case DebugModes::dmAlbedo: 
+        case DebugModes::dmDebug:
+        case DebugModes::dmAlbedo:
           outImage[int2(fragCoord)] = float4(albedo, 1.0F); break;
         case DebugModes::dmNormal: outImage[int2(fragCoord)] = float4(N, 1.0F); break;
         case DebugModes::dmDepth: outImage[int2(fragCoord)] = float4(scalarToColor(depth/3.0), 1.0F); break;
@@ -237,8 +249,8 @@ void computeMain(uint3 threadIdx : SV_DispatchThreadID)
   }else{
     outImage[int2(fragCoord)] = float4(finalColor, 1.0F);
   }
-  
-/* 
+
+/*
   float3 final;
     float3 p = viewPoint2worldPoint(fragPos);
 

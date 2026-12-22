@@ -348,7 +348,7 @@ struct LightinParams{
 struct DebugParams{
   int mode; // Refers to shaderio::DebugModes
   int palette;
-  bool brickPercent;
+  bool screenshot;
 };
 
 struct PhysicsParams{
