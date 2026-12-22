@@ -97,7 +97,8 @@ CHECK_GRID_ALIGNMENT(NUM_BRICKS_PER_AXIS) // Power of two needed for faster calc
 #elif CURRENT_TEST == TEST_BOX
     #define NEAR_OBJECT_LIST_SIZE (512*8)
 #else
-    #define NEAR_OBJECT_LIST_SIZE 512
+    // Long enough that the Reef and City lists rarely fill up
+    #define NEAR_OBJECT_LIST_SIZE (512*4)
 #endif
 
 #if NEAR_OBJECT_LIST_SIZE >1
