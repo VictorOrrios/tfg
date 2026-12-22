@@ -863,7 +863,9 @@ public:
     }
 
     size = buildJobs.size() * sizeof(shaderio::BuildJob);
-    m_stagingUploader.appendBuffer(m_buildJobQueue,0,size,buildJobs.data());
+    // Keep the staging buffer until the GPU has copied from it
+    m_stagingUploader.appendBuffer(m_buildJobQueue,0,size,buildJobs.data(),
+                                   nvvk::SemaphoreState::makeFixed(m_app->getFrameSignalSemaphore()));
     m_stagingUploader.cmdUploadAppended(cmd);
 
     nvvk::cmdBufferMemoryBarrier(cmd, {m_buildJobQueue.buffer, VK_PIPELINE_STAGE_2_TRANSFER_BIT,
