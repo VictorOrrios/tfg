@@ -66,10 +66,9 @@ void radixSort(inout uint list[]) {
   }
 }
 
-uint32_t[NEAR_OBJECT_LIST_SIZE] objASQuery(float3 point, int level) {
-  uint32_t[NEAR_OBJECT_LIST_SIZE] out;
-  if(!USE_NEAR_OBJECT_LIST) return out;
-
+// Fills list in place (count in list[0]): returning long lists by value crashes on NVIDIA.
+// Keep a single exit, an early return makes the compiler copy the array again.
+void objASQuery(float3 point, int level, out uint32_t list[NEAR_OBJECT_LIST_SIZE]) {
   const float nearRange = MAX_BRICK_VALUES[level];
 
   RayQuery<RAY_FLAG_NONE> query;
@@ -86,21 +85,19 @@ uint32_t[NEAR_OBJECT_LIST_SIZE] objASQuery(float3 point, int level) {
   while (query.Proceed() && i < NEAR_OBJECT_LIST_SIZE) {
     uint32_t objIdx = (uint32_t)query.CandidateInstanceIndex();
     // if (!nearBbox(point, aabbs[objIdx], nearRange)) continue;
-    out[i] = objIdx;
+    list[i] = objIdx;
     i++;
   }
 
-  out[0] = i - 1;
+  list[0] = i - 1;
 
   if(i < NEAR_OBJECT_LIST_SIZE-1){
     if ((i-1) > INSERTION_SORT_THRESHOLD) {
-      radixSort(out);
+      radixSort(list);
     } else {
-      insertionSort(out, i-1);
+      insertionSort(list, i-1);
     }
   }else{
     printf("NOL FULL\n");
   }
-
-  return out;
 }
