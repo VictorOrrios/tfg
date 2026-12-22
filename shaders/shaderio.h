@@ -361,6 +361,7 @@ struct PhysicsParams{
 struct ASParams{
   uint brickBlasLo = 0; // BLAS address
   uint brickBlasHi = 0;
+  int  brickSlotsInactive = 0; // dead brick slots hold a null BLAS
 };
 
 struct PushConstant{

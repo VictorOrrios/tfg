@@ -261,6 +261,7 @@ public:
     destroyPipeline(&m_bilateralVPipeline);
     destroyPipeline(&m_simIntegratePipeline);
     destroyPipeline(&m_simConstraintPipeline);
+    destroyPipeline(&m_brickSlotsPipeline);
 
     vkDestroyShaderModule(device,m_tracingPipeline.shader,nullptr);
     vkDestroyShaderModule(device,m_lightingPipeline.shader,nullptr);
@@ -411,8 +412,10 @@ public:
 
       ImGui::Text("Camera id0: %i,%i,%i",m_sceneInfo.cameraId0.x,m_sceneInfo.cameraId0.y,m_sceneInfo.cameraId0.z);
       if(ImGui::Button("Reset TLas")){
+        LOGI("REBUILDING BRICK TLAS\n");
         m_rebuildTlas = true;
       }
+      ImGui::Checkbox("Rebuild brick TLAS every update", &m_rebuildBrickTlasAlways);
       ImGui::Text("Loaded objets %i",m_pushConst.numObjects);
     }
 
@@ -898,6 +901,13 @@ public:
 
     bool rtxON = m_pushConst.lp.tracingMode == int(shaderio::TracingModes::rtx);
     if(rtxON && (m_updateTlas || sceneRefresh)){
+      // A refit degrades as atlas slots get reused, so rebuild by default
+      bool rebuild = m_rebuildTlas || m_rebuildBrickTlasAlways;
+      // Dead slots are inactive only while rebuilding, since a refit can't change that
+      if(m_pushConst.asp.brickSlotsInactive != int(m_rebuildBrickTlasAlways)){
+        syncBrickSlots(cmd, m_rebuildBrickTlasAlways);
+        rebuild = true;
+      }
       // The build compute shader writes the TLAS instance records
       // (updateInstance/maskInstance). Nothing else orders those writes against
       // the acceleration structure build that reads them, so the builder can
@@ -911,7 +921,7 @@ public:
                                          VK_ACCESS_2_SHADER_WRITE_BIT,
                                          VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR
                                              | VK_ACCESS_2_SHADER_READ_BIT});
-      updateBrickTLAS(cmd,m_rebuildTlas);
+      updateBrickTLAS(cmd, rebuild);
       m_rebuildTlas = false;
     }else{
       // Empty timer so it doesn't break the profiler config
@@ -1514,11 +1524,21 @@ public:
     }
   }
 
+  // Rewrites the BLAS reference of every masked brick slot: null when inactive, the brick BLAS otherwise.
+  void syncBrickSlots(VkCommandBuffer cmd, bool inactive){
+    m_pushConst.asp.brickSlotsInactive = inactive ? 1 : 0;
+    nvvk::cmdMemoryBarrier(cmd,
+                           VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
+                               | VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
+                           VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                           VK_ACCESS_2_SHADER_WRITE_BIT,
+                           VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_WRITE_BIT);
+    bindComputePipeline(cmd, &m_brickSlotsPipeline);
+    vkCmdDispatch(cmd, (shaderio::NUM_BRICKS_IN_ATLAS + 255) / 256, 1, 1);
+  }
+
   void updateBrickTLAS(VkCommandBuffer cmd, bool rebuild){
     const auto profiledSection = m_profilerGpuTimer.cmdFrameSection(cmd, "Brick AS update");
-
-    if(rebuild)
-      LOGI("REBUILDING BRICK TLAS\n");
 
     nvvk::AccelerationStructureGeometryInfo geoInfo{};
     VkAccelerationStructureGeometryInstancesDataKHR geometryInstances{
@@ -2182,6 +2202,7 @@ public:
     createShaderModule(&m_bilateralVPipeline.shader,"bilateral_v.slang",bilateral_v_slang);
     createShaderModule(&m_simIntegratePipeline.shader,"simulation.slang",simulation_slang);
     m_simConstraintPipeline.shader = m_simIntegratePipeline.shader;
+    m_brickSlotsPipeline.shader = m_buildJobPipeline.shader;
   }
 
   void createPipelines(){
@@ -2198,6 +2219,7 @@ public:
     createComputePipeline(&m_bilateralVPipeline);
     createComputePipeline(&m_simIntegratePipeline,"integrateMain");
     createComputePipeline(&m_simConstraintPipeline,"constraintMain");
+    createComputePipeline(&m_brickSlotsPipeline,"syncSlotsMain");
   }
 
   void createComputePipeline(Pipeline* pl, const char* entrypoint = "computeMain"){
@@ -2430,6 +2452,7 @@ private:
   Pipeline m_bilateralVPipeline{};    // Bilateral blur vertical pass
   Pipeline m_simIntegratePipeline{};  // Simluation integration pass
   Pipeline m_simConstraintPipeline{}; // Simluation constraint pass
+  Pipeline m_brickSlotsPipeline{};    // Brings dead brick TLAS slots in line with the build mode
 
   // Shader binding table management
   nvvk::SBTGenerator    m_sbtGen;             // SBT manager
@@ -2495,6 +2518,7 @@ private:
   bool m_debugActive = false;
   int m_debugMode = 0;
   bool m_rebuildTlas = false;
+  bool m_rebuildBrickTlasAlways = true; // full brick TLAS build instead of a refit
   bool m_refreshAOkernels = false;
   bool m_refreshShadowKernels = false;
   bool m_updateTlas = false;

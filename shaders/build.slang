@@ -45,7 +45,21 @@ void updateInstance(int instIdx, int3 id, int level) {
   instancesBrick[instIdx].blasAddress = brickBlasAddress();
 }
 
-void maskInstance(int instIdx) { instancesBrick[instIdx].mask = 0x00; }
+// A null BLAS makes the slot inactive, which full builds skip but a refit can't change.
+void maskInstance(int instIdx) {
+  instancesBrick[instIdx].mask = 0x00;
+  if (pushConst.asp.brickSlotsInactive != 0)
+    instancesBrick[instIdx].blasAddress = 0;
+}
+
+// Brings every dead slot in line with brickSlotsInactive after a mode change.
+[shader("compute")]
+[numthreads(256, 1, 1)]
+void syncSlotsMain(uint3 tId: SV_DispatchThreadID) {
+  const int i = int(tId.x);
+  if (i < NUM_BRICKS_IN_ATLAS && instancesBrick[i].mask == 0)
+    instancesBrick[i].blasAddress = pushConst.asp.brickSlotsInactive != 0 ? 0 : brickBlasAddress();
+}
 
 /*
 // Potential optimization
