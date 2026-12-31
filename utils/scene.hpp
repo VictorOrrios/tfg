@@ -57,6 +57,7 @@ public:
     float scale;
     nvutils::Bbox bbox;
     nvutils::Bbox prevBbox;
+    float margin = 0.0f;
   };
 
   struct GuizmoParams{
@@ -188,6 +189,7 @@ private:
   void markRefresh(Node* n);
   void generateMatrix(Node *n);
   void generateBBox(Node *n);
+  void updateMargins();
   float map(glm::vec3 p, int objIdxExcluded = -1);
   float mapTerrain(glm::vec3 p);
   glm::vec3 evalNormal(glm::vec3 p, int objIdxExcluded = -1);

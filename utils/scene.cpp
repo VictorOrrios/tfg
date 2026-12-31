@@ -556,8 +556,10 @@ void Scene::generateBBox(Node *n) {
     max = glm::vec3(0.5);
   }
 
-  float spacing = 0.15; // Safety margin
-  spacing += n->sdp.smoothness * 5;
+  // The boxes of these types are exact, the rest keep a safety margin
+  const bool exactType = n->gp.type == shaderio::PrimType::Box || n->gp.type == shaderio::PrimType::Sphere ||
+                         n->gp.type == shaderio::PrimType::Cylinder || n->gp.type == shaderio::PrimType::Cone;
+  float spacing = exactType && n->sdp.octaves == 0 && n->sdp.morph == 0.0f ? 0.0f : 0.15f;
   spacing += n->sdp.roundness;
 
   if(n->sdp.octaves > 0){
@@ -598,14 +600,29 @@ void Scene::generateBBox(Node *n) {
       bboxt = bboxt.transform(glm::inverse(n->gp.tInv));
   }
 
-  min = glm::max(bboxt.min(), worldMin);
-  max = glm::min(bboxt.max(), worldMax);
+  min = glm::max(bboxt.min() - n->gp.margin, worldMin);
+  max = glm::min(bboxt.max() + n->gp.margin, worldMax);
 
   n->gp.bbox = nvutils::Bbox(min, max);
 }
 
+// Margin of each box: its own blend width plus twice the widest one that comes later
+void Scene::updateMargins() {
+  float widest = 0.0f;
+  for (auto node = m_root.rbegin(); node != m_root.rend(); ++node) {
+    const float width = node->sdp.combOp >= 2 ? 4.0f*node->sdp.smoothness : 0.0f; // Same k as opSmoothUnion
+    const float margin = width + 2.0f*widest;
+    if (margin != node->gp.margin) {
+      node->gp.margin = margin;
+      generateBBox(&*node);
+    }
+    widest = glm::max(widest, width);
+  }
+}
+
 std::vector<nvutils::Bbox> Scene::getAllBboxes() {
   std::vector<nvutils::Bbox> out;
+  updateMargins();
 
   for (auto &node : m_root) {
     out.push_back(node.gp.bbox);
@@ -899,8 +916,10 @@ std::vector<shaderio::BuildJob> Scene::createBaseBuildJobs(nvutils::Bbox bbox, g
   for(int level=0 ; level<CLIPMAP_LEVELS; level++){
     glm::ivec3 camId = camId0>>level;
 
-    glm::ivec3 min_id = glm::floor(bbox.min()/shaderio::BRICK_SIZES[level]);
-    glm::ivec3 max_id = glm::floor(bbox.max()/shaderio::BRICK_SIZES[level]);
+    // Bricks whose centre is near enough to have the object in their list
+    const float reach = shaderio::MAX_BRICK_VALUES[level];
+    glm::ivec3 min_id = glm::ceil((bbox.min()-reach)/shaderio::BRICK_SIZES[level] - 0.5f);
+    glm::ivec3 max_id = glm::floor((bbox.max()+reach)/shaderio::BRICK_SIZES[level] - 0.5f);
 
     glm::ivec3 min_rel_id = min_id - camId + (NUM_BRICKS_PER_AXIS/2);
     glm::ivec3 max_rel_id = max_id - camId + (NUM_BRICKS_PER_AXIS/2);
