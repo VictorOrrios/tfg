@@ -282,6 +282,13 @@ void computeMain(uint3 tId: SV_DispatchThreadID) {
       }
     }
 
+    // An empty brick has nothing to fill, so only clean its dirty bit
+    const int clipPointer = clipMap[clipIndex] & NOT_DIRTY_BIT;
+    if (clipPointer >= NUM_BRICKS_IN_ATLAS) {
+      clipMap[clipIndex] = clipPointer;
+      return;
+    }
+
     // Add to brick job queue with the nextBrickJob counter
     uint brickJobIndex;
     InterlockedAdd(counters[int(Counters::nextBrickJob)], 1, brickJobIndex);
